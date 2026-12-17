@@ -2190,7 +2190,8 @@ Documentación completa del port: `docs/port-ui-lvgl.md`.
 | C2 | `bf5d3e0` | Páginas MENU y SETTINGS (+ helpers de `ui_internal.h`, timers de página) |
 | C3 | `6582172` | Páginas DIAG y WIFI (servos, contadores, acentos wifi) |
 | C4 | `e2a4f68` | Páginas WIFI SCAN y PASS, teclado QWERTY (bucle de `lv_button`) y **fix del pool LVGL en PSRAM** (`u360_lv_mem_pool_alloc`, 192 KB) |
-| C5 | (este) | Limpieza: fuera `hud.cpp`/`hud.h` (1.164 líneas, dead code), docs del port, corrección de comentarios |
+| C5 | `89f5fe2` | Limpieza: fuera `hud.cpp`/`hud.h` (1.164 líneas, dead code), docs del port, corrección de comentarios |
+| C6 | `a60acef` | Podado de restos de la vieja UI: 6 métodos muertos del wrapper LCD + comentarios obsoletos (métricas idénticas) |
 
 ### Decisiones clave (detalles en `docs/port-ui-lvgl.md`)
 
@@ -2281,6 +2282,26 @@ define `hud_bridge.c`; `get_proto_name` ya estaba portado a
 `ui_pages.cpp`; el único includer de `hud.h` era `hud.cpp`. El linker ya
 lo descartaba (métricas idénticas antes/después del borrado). 1.164
 líneas fuera; `hud_bridge.c` sobrevive (define el puente con el núcleo).
+
+### Podado final del wrapper LCD (C6)
+
+Auditoría «cero restos de la vieja UI» pedida por el usuario tras C5.
+Verificado con `nm` sobre `firmware.elf`: el binario ya estaba limpio
+(los métodos muertos ya los descartaba el linker por gc-sections).
+Fuera del fuente `st7701_lcd.cpp/h`: `draw16bitbergbbitmap`, `te_on`,
+`te_off` (era del HUD artesanal: blit de bitmaps y sincronía tearing),
+`width`, `height`, `get_handle` + struct `bsp_lcd_handles_t` (accesores
+BSP sin llamadores). Sobrevive lo vivo: `begin`/`example_bsp_*`,
+`lcd_draw_bitmap` (flush_cb de LVGL) y `fillScreen` (limpieza de
+arranque en main.cpp). Comentarios obsoletos actualizados (main.cpp,
+gt911_touch.h, platformio.ini, wifi_manager.h). Verificado que no hay
+que podar: `hud_bridge.c` (16 funciones con llamadores en la UI),
+`io/menu.h` (enums de la máquina de menús del núcleo — botones
+físicos, linaje tracker), `audio_ui.h`, `pins_config.h`,
+`UDP_PORT_ELRS/MLRS` (los muestra la página WIFI) y las asignaciones
+PSRAM (solo las del port). Build SUCCESS con métricas **idénticas** a
+C5 (RAM 54.992 B / flash 1.416.606 B): poda de fuente muerto, sin
+cambio de código máquina.
 
 ### Pendiente (hardware, no bloqueante)
 

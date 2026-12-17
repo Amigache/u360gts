@@ -46,8 +46,8 @@ void setup()
 
     touch.begin();
     audio_ui_init();
-    // UI LVGL: la toma la pantalla en vez del HUD artesanal (hud.cpp queda
-    // fuera del flujo; se eliminara al validar el port completo).
+    // UI LVGL: la toma la pantalla (el HUD artesanal hud.cpp fue eliminado
+    // tras validar el port; ver docs/port-ui-lvgl.md).
     ui_lvgl_init(&lcd, &touch);
 
     Serial.println("[u360gts-p4] Initializing u360gts core...");

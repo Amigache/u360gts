@@ -125,16 +125,6 @@ void st7701_lcd::lcd_draw_bitmap(uint16_t x_start, uint16_t y_start, uint16_t x_
     esp_lcd_panel_draw_bitmap(panel_handle, x_start, y_start, x_end, y_end, color_data);
 }
 
-void st7701_lcd::draw16bitbergbbitmap(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t *color_data)
-{
-    uint16_t x_start = x;
-    uint16_t y_start = y;
-    uint16_t x_end = w + x;
-    uint16_t y_end = h + y;
-
-    esp_lcd_panel_draw_bitmap(panel_handle, x_start, y_start, x_end, y_end, color_data);
-}
-
 void st7701_lcd::fillScreen(uint16_t color)
 {
     // Llenar en bloques de 40 filas (Fase 14, P2-18: resolución de
@@ -151,30 +141,4 @@ void st7701_lcd::fillScreen(uint16_t color)
     }
 }
 
-void st7701_lcd::te_on()
-{
-    esp_lcd_panel_io_tx_param(io_handle, 0x35,new (uint8_t[]){0x00}, 1);
-}
 
-void st7701_lcd::te_off()
-{
-    esp_lcd_panel_io_tx_param(io_handle, 0x34,new (uint8_t[]){0x00}, 0);
-}
-
-uint16_t st7701_lcd::width()
-{
-    return LCD_H_RES;
-}
-
-uint16_t st7701_lcd::height()
-{
-    return LCD_V_RES;
-}
-
-void st7701_lcd::get_handle(bsp_lcd_handles_t *ret_handles)
-{
-    ret_handles->io = io_handle;
-    ret_handles->mipi_dsi_bus = NULL;
-    ret_handles->panel = panel_handle;
-    ret_handles->control = NULL;
-}

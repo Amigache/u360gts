@@ -22,7 +22,7 @@ private:
     int8_t _sda, _scl, _rst, _int;
 };
 
-// Fase 17: salud de la via tactil (pagina DIAG de hud.cpp).
+// Fase 17: salud de la via tactil (pagina DIAG de la UI LVGL).
 // Errores totales y recuperaciones exitosas desde el arranque.
 uint32_t gt911TouchGetTotalErrors(void);
 uint32_t gt911TouchGetRecoveries(void);

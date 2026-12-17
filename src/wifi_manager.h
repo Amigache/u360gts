@@ -18,7 +18,7 @@ typedef struct {
 } wifi_scan_item_t;
 
 // Puertos UDP de entrada (Fase 14, P2-18): movidos aquí desde
-// wifi_manager.cpp para que el HUD los muestre sin literales. El puerto
+// wifi_manager.cpp para que la UI los muestre sin literales. El puerto
 // de salida FWD (14555) y la CLI TCP (23) siguen en el .cpp (expuestos
 // vía wifi_mgr_get_fwd_port()/wifi_mgr_get_cli_port()).
 #define UDP_PORT_ELRS 5005
