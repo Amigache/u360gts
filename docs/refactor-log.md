@@ -2077,4 +2077,76 @@ solo toca esas dos líneas de comentario.
 | Commit | Contenido |
 |---|---|
 | `8e97b36` | 18.1: poda OLED + driver, reubicación menú (`io/menu.h`), log y evidencias |
-| (este commit) | 18.2: poda pid/mixer/failsafe (variante segura), `heading`→imu.c, MSP a ceros, log y evidencias; tag `fase-18-fin` |
+| `1adf9cf` | 18.2: poda pid/mixer/failsafe (variante segura), `heading`→imu.c, MSP a ceros, log y evidencias; tag `fase-18-fin` |
+
+## Fase 19 - Fix visual del HUD: bordes redondeados y rosa del rumbo
+
+Solicitud del usuario tras el cierre de la fase 18: los bordes redondeados del
+HUD (botones del menú y panel WiFi) presentaban defectos visuales en la
+transición recta↔curva. Decisión del usuario: **fix en las primitivas
+compartidas de `hud.cpp`** (fase nueva 19, sin módulo de componentes formal);
+aceptación = verificación visual en banco.
+
+**Diagnóstico** (lectura de `hud.cpp` + geometría):
+1. `draw_round_rect` muestreaba las esquinas por fila con estampados 2×2 en
+   dx calculado por fila: junto a la tangencia (r=14) el salto era de ~5,2 px
+   por fila → **rotura diagonal** del borde.
+2. `draw_circle` con paso fijo de 1°: para la rosa del rumbo (r=148) el arco
+   por paso era de 2,58 px > estampado de 2 px → **huecos periódicos** de
+   ~0,6 px en el círculo.
+3. `fill_round_rect` no tenía huecos (rellena el span completo por fila): la
+   clase de defecto estaba solo en el trazado.
+
+**Primer intento (descartado visualmente por el usuario)**: `draw_round_rect`
+reescrita como path de arco continuo a radio r−1 con estampados 2×2. Defecto
+residual reportado: «escalón» en la tangencia recta↔curva — los estampados
+centrados en el arco r−1 sobresalen hasta ~6 px fuera del canto del relleno en
+la fila de tangencia (relleno y trazado rasterizan de forma distinta).
+
+**Fix final (aprobado por el usuario en banco, 2026-12-17)**:
+- Nuevo `draw_round_border(x, y, w, h, r, borderC, fillC)` (hud.cpp): borde
+  por **resta de dos rellenos concéntricos** (técnica estándar sin AA):
+  `fill_round_rect` exterior (r, color de borde) + interior (inset 2 px, radio
+  r−2, centros de esquina concéntricos en x+r, y+r; color de relleno). El
+  borde **es** el canto del relleno: misma primitiva, misma rasterización por
+  filas → banda uniforme de 2 px sin huecos ni escalón en la tangencia;
+  elimina toda la clase de defecto. Geometría verificada: botón mínimo 92×60
+  → radio interior 12 encaja siempre; `fill_round_rect` ya clampéa r y
+  `fill_rect` retorna con w/h ≤ 0 (casos degenerados seguros).
+- `draw_circle` con **pasos adaptativos** (`n = r*6.5`, mín 64): cuerda ≤ ~1 px
+  y estampados 2×2 consecutivos siempre se solapan → rosa del rumbo (r=148)
+  continua. Se conserva del primer intento (no generó queja del usuario).
+- `draw_round_rect` **eliminada** (muerta tras el refactor; sus dos únicos
+  consumidores —`draw_button` y el panel WiFi de `render_wifi_page`— pasan ahora
+  por `draw_round_border`). El comentario histórico de fase 14 (~línea 349) que
+  la menciona se deja tal cual.
+- Coste: el borde duplica el relleno por botón; irrelevante con el límite de
+  redibujado de 250 ms (4 fps) + eventos táctiles de `hud_update`.
+
+**Tests**:
+- **T2**: clean build SUCCESS 44,55 s, **155 unidades** (idéntico a 18.2: la
+  fase no añade/quita ficheros), 0 errores, **34 warnings (baseline idéntico)**
+  (`docs/refactor/fase19-build.log`).
+- **T4**: RAM 52.984 B (idéntica); flash **1.136.574 B (86,7 %; −252 B vs
+  18.2)**; firmware.bin 1.166.064 B.
+- **T5**: flasqueo SUCCESS (36,03 s; `Hash of data verified` en los 4
+  segmentos; `docs/refactor/fase19-flash.log`) + arranque hasta «Ready!» en
+  **≈4,1 s** desde el pulso de RTS de 300 ms (`com_boot_pulse.ps1`; GT911 OK,
+  audio OK, AP UP, WDT activo; `docs/refactor/fase19-boot.log`). Ruido
+  conocido de placa (no fase 19): `rpc_core`/`hostedHasUpdate` en el handshake
+  del coprocesador — ya presente en el boot de 18.2.
+- **Cadena de hash del binario**: el binario flasheado (SHA256 `4EEF063E…`)
+  procede de la build incremental del fuente final; un rebuild posterior a un
+  fix de comentario (typo «exactly»→«exactamente», sin efecto en código
+  máquina) reprodujo **el mismo hash**. El clean rebuild regenera los
+  metadatos del ELF y su firmware.bin lleva otro SHA (`3EAEE2BE…`) porque
+  esptool incrusta el SHA256 del ELF en la imagen (`--elf-sha256-offset
+  0xb0`); métricas de código idénticas.
+- **Verificación visual del usuario** (aceptación): bordes de botones limpios
+  (tangencia sin escalón ni rotura), rosa del rumbo continua, panel WiFi OK.
+
+### Commits (fase 19)
+
+| Commit | Contenido |
+|---|---|
+| (este commit) | Fix visual HUD: `draw_round_border` (resta de rellenos), `draw_circle` adaptativo, log y evidencias; tag `fase-19-fin` |

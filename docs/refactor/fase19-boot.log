@@ -1,0 +1,26 @@
+﻿=== Metodo: pulso RTS 300 ms (assert->release); t0 = liberacion de RTS ===
+=== Marcas de tiempo (ms) ===
+  booting  709 ms
+  core     1013 ms
+  ap       4767 ms
+  ready    4798 ms
+--- log crudo ---
+    18 ms | ESP-ROM:esp32p4-eco2-20240710
+    25 ms | Build:Jul 10 2024
+    25 ms | rst:0x17 (CHIP_USB_UART_RESET),boot:0x30c (SPI_FAST_FLASH_BOOT)
+    26 ms | Core0 Saved PC:0x4ff033c4
+    26 ms | Core1 Saved PC:0x4000cacc
+    26 ms | SPI mode:DIO, clock div:1
+    26 ms | load:0x4ff33ce0,len:0x1174
+    26 ms | load:0x4ff29ed0,len:0xccc
+    27 ms | load:0x4ff2cbd0,len:0x3540
+    27 ms | entry 0x4ff29ed0
+   709 ms | [u360gts-p4] Booting... reset_reason=11
+  1012 ms | [touch] GT911 OK en 0x5D
+  1013 ms | [audio] ES8311 + NS4150 ready
+  1013 ms | [u360gts-p4] Initializing u360gts core...
+  3961 ms | E (3321) rpc_core: Response not received for [0x15e](Req_GetCoprocessorFwVersion)
+  3961 ms | [  3341][E][esp32-hal-hosted.c:83] hostedHasUpdate(): Could not get slave firmware version: ESP_FAIL
+  4767 ms | [wifi] AP u360gts-P4 UP (192.168.50.1)
+  4798 ms | [wdt] watchdog de la task del loop activo (timeout 10 s)
+  4798 ms | [u360gts-p4] Ready!

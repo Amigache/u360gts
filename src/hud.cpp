@@ -184,8 +184,14 @@ static void draw_line(int x0, int y0, int x1, int y1, uint16_t c, int thickness)
 
 static void draw_circle(int cx, int cy, int r, uint16_t c)
 {
-    for (int a = 0; a < 360; a++) {
-        float rad = a * 3.1415926f / 180.0f;
+    // Fase 19: pasos adaptativos. Con 1 grado fijo, para radios grandes el
+    // arco por paso supera al estampado de 2 px (r=148: 2,58 px/paso ->
+    // huecos periodicos de ~0,6 px en la rosa del rumbo). Ahora la cuerda
+    // queda <= ~1 px y estampados 2x2 consecutivos siempre se solapan.
+    int n = (int)(r * 6.5f);
+    if (n < 64) n = 64;
+    for (int i = 0; i < n; i++) {
+        float rad = i * (2.0f * 3.1415926f / n);
         int x = cx + (int)(sinf(rad) * r);
         int y = cy - (int)(cosf(rad) * r);
         fill_rect(x - 1, y - 1, 2, 2, c);
@@ -297,22 +303,18 @@ static void fill_round_rect(int x, int y, int w, int h, int r, uint16_t c)
     }
 }
 
-static void draw_round_rect(int x, int y, int w, int h, int r, uint16_t c)
+// Fase 19: borde redondeado por resta de dos rellenos (tecnica estandar sin
+// AA): rellena la forma entera con el color de borde y despues el interior
+// (inset 2 px, radio r-2, esquinas concentricas) con el color de relleno.
+// El borde sigue exactamente el contorno del relleno (misma primitiva, misma
+// rasterizacion por filas): banda uniforme de 2 px sin huecos ni escalones
+// en la tangencia recta-curva. (El muestreo viejo por filas dejaba roturas
+// diagonales en las esquinas; un intento posterior con muestreo de arco
+// continuo dejo escalon en la tangencia - defectos reportados por el usuario.)
+static void draw_round_border(int x, int y, int w, int h, int r, uint16_t borderC, uint16_t fillC)
 {
-    if (r <= 0) { draw_rect(x, y, w, h, c); return; }
-    if (r * 2 > w) r = w / 2;
-    if (r * 2 > h) r = h / 2;
-    fill_rect(x + r, y, w - 2 * r, 2, c);
-    fill_rect(x + r, y + h - 2, w - 2 * r, 2, c);
-    fill_rect(x, y + r, 2, h - 2 * r, c);
-    fill_rect(x + w - 2, y + r, 2, h - 2 * r, c);
-    for (int dy = 0; dy < r; dy++) {
-        int dx = (int)(r - sqrtf((float)(r * r - (r - dy) * (r - dy))));
-        fill_rect(x + dx, y + dy, 2, 2, c);
-        fill_rect(x + w - 2 - dx, y + dy, 2, 2, c);
-        fill_rect(x + dx, y + h - 2 - dy, 2, 2, c);
-        fill_rect(x + w - 2 - dx, y + h - 2 - dy, 2, 2, c);
-    }
+    fill_round_rect(x, y, w, h, r, borderC);
+    fill_round_rect(x + 2, y + 2, w - 4, h - 4, r - 2, fillC);
 }
 
 // forceBorder (fase 15.2 bis): usa el acento como borde aunque el boton
@@ -324,8 +326,7 @@ static void draw_button(int x, int y, int w, int h, const char *label, uint16_t 
     bool greenActive = is_flashing(btnId);
     uint16_t bg = greenActive ? 0x03E0 : (pressed ? C_BTN_ON : C_BTN);
     uint16_t border = greenActive ? C_GREEN : ((pressed && !forceBorder) ? C_CYAN : accent);
-    fill_round_rect(x, y, w, h, 14, bg);
-    draw_round_rect(x, y, w, h, 14, border);
+    draw_round_border(x, y, w, h, 14, border, bg);
     int tw = (int)strlen(label) * 6 * fontScale;
     int tx = x + (w - tw) / 2;
     int ty = y + (h - 7 * fontScale) / 2;
@@ -829,8 +830,7 @@ static void render_wifi_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     char ipBuf[24];
     wifi_mgr_get_ip(ipBuf, sizeof(ipBuf));
 
-    fill_round_rect(16, 56, 404, 300, 14, C_PANEL);
-    draw_round_rect(16, 56, 404, 300, 14, conn ? C_GREEN : C_AMBER);
+    draw_round_border(16, 56, 404, 300, 14, conn ? C_GREEN : C_AMBER, C_PANEL);
 
     char line[64];
     snprintf(line, sizeof(line), "ESTADO: %s", conn ? "CONECTADO" : "BUSCANDO...");

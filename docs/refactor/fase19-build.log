@@ -1,0 +1,605 @@
+﻿Processing esp32-p4 (platform: https://github.com/pioarduino/platform-espressif32/releases/download/stable/platform-espressif32.zip; board: esp32-p4; framework: arduino)
+--------------------------------------------------------------------------------
+Verbose mode can be enabled via `-v, --verbose` option
+CONFIGURATION: https://docs.platformio.org/page/boards/espressif32/esp32-p4.html
+PLATFORM: Espressif 32 (55.3.37) > Espressif ESP32-P4 ES (pre rev.300) generic
+HARDWARE: ESP32P4 360MHz, 320KB RAM, 4MB Flash
+DEBUG: Current (cmsis-dap) External (cmsis-dap, esp-bridge, esp-builtin, esp-prog, iot-bus-jtag, jlink, minimodule, olimex-arm-usb-ocd, olimex-arm-usb-ocd-h, olimex-arm-usb-tiny-h, olimex-jtag-tiny, tumpa)
+PACKAGES: 
+ - contrib-piohome @ 3.4.4 
+ - framework-arduinoespressif32 @ 3.3.7 
+ - framework-arduinoespressif32-libs @ 5.5.0+sha.87912cd291 
+ - tool-esptoolpy @ 5.1.2 
+ - toolchain-riscv32-esp @ 14.2.0+20251107
+*** Applied include path shortening for 288 framework paths ***
+*** Path length reduced from 39004 to ~11755 characters ***
+*** Estimated savings: 26784 characters ***
+LDF: Library Dependency Finder -> https://bit.ly/configure-pio-ldf
+LDF Modes: Finder ~ chain, Compatibility ~ soft
+Found 43 compatible libraries
+Scanning dependencies...
+Dependency Graph
+|-- ESP_I2S @ 3.3.7
+|-- Wire @ 3.3.7
+|-- WiFi @ 3.3.7
+Building in release mode
+Compiling .pio\build\esp32-p4\lib0da\ESP_I2S\ESP_I2S.cpp.o
+Compiling .pio\build\esp32-p4\libb9f\Wire\Wire.cpp.o
+Compiling .pio\build\esp32-p4\lib4dd\Network\NetworkClient.cpp.o
+Compiling .pio\build\esp32-p4\lib4dd\Network\NetworkEvents.cpp.o
+Compiling .pio\build\esp32-p4\lib4dd\Network\NetworkInterface.cpp.o
+Compiling .pio\build\esp32-p4\lib4dd\Network\NetworkManager.cpp.o
+Compiling .pio\build\esp32-p4\lib4dd\Network\NetworkServer.cpp.o
+Compiling .pio\build\esp32-p4\lib4dd\Network\NetworkUdp.cpp.o
+Compiling .pio\build\esp32-p4\lib0e8\WiFi\AP.cpp.o
+Compiling .pio\build\esp32-p4\lib0e8\WiFi\STA.cpp.o
+Compiling .pio\build\esp32-p4\lib0e8\WiFi\WiFi.cpp.o
+Compiling .pio\build\esp32-p4\lib0e8\WiFi\WiFiAP.cpp.o
+Compiling .pio\build\esp32-p4\lib0e8\WiFi\WiFiGeneric.cpp.o
+Compiling .pio\build\esp32-p4\lib0e8\WiFi\WiFiMulti.cpp.o
+Compiling .pio\build\esp32-p4\lib0e8\WiFi\WiFiSTA.cpp.o
+Compiling .pio\build\esp32-p4\lib0e8\WiFi\WiFiScan.cpp.o
+Compiling .pio\build\esp32-p4\src\audio_ui.cpp.o
+Compiling .pio\build\esp32-p4\src\drivers_esp32p4\adc_spi_stubs_esp32p4.c.o
+Compiling .pio\build\esp32-p4\src\drivers_esp32p4\bus_i2c_esp32p4.c.o
+Compiling .pio\build\esp32-p4\src\drivers_esp32p4\eeprom_nvs_esp32p4.c.o
+Compiling .pio\build\esp32-p4\src\drivers_esp32p4\gpio_led_beeper_esp32p4.c.o
+Compiling .pio\build\esp32-p4\src\drivers_esp32p4\pwm_esp32p4.c.o
+Compiling .pio\build\esp32-p4\src\drivers_esp32p4\serial_esp32p4.c.o
+Compiling .pio\build\esp32-p4\src\drivers_esp32p4\system_esp32p4.c.o
+Compiling .pio\build\esp32-p4\src\drivers_esp32p4\usb_cdc_bridge.cpp.o
+Compiling .pio\build\esp32-p4\src\hud.cpp.o
+Compiling .pio\build\esp32-p4\src\hud_bridge.c.o
+Compiling .pio\build\esp32-p4\src\lcd\esp_lcd_st7701.c.o
+Compiling .pio\build\esp32-p4\src\lcd\esp_lcd_st7701_mipi.c.o
+Compiling .pio\build\esp32-p4\src\lcd\st7701_lcd.cpp.o
+Compiling .pio\build\esp32-p4\src\main.cpp.o
+Compiling .pio\build\esp32-p4\src\touch\gt911_touch.cpp.o
+Compiling .pio\build\esp32-p4\src\u360gts\build_config.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\common\encoding.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\common\filter.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\common\maths.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\common\printf.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\common\typeconversion.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\config\config.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\config\runtime_config.c.o
+pio : src/u360gts/common/typeconversion.c: In function 'ftoa':
+En línea: 1 Carácter: 86
++ ... un -t clean 2>&1 | Select-Object -Last 1; $out = pio run 2>&1 | Out-S ...
++                                                      ~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (src/u360gts/com...unction 'ftoa'::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+src/u360gts/common/typeconversion.c:152:26: warning: initialization discards 'const' qualifier from pointer target 
+type [-Wdiscarded-qualifiers]
+  152 |     char *decimalPoint = ".";
+      |                          ^~~
+Compiling .pio\build\esp32-p4\src\u360gts\debug.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\drivers\adc.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\drivers\compass_ak8975.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\drivers\compass_hmc5883l.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\drivers\compass_qmc5883l.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\drivers\compass_rm3100.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\drivers\serial.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\flight\altitudehold.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\flight\gps_conversion.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\flight\imu.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\flight\lowpass.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\flight\navigation.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\io\beeper.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\io\gps.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\io\mw_stubs.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\io\rc_controls.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\io\rc_curves.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\io\serial.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\io\serial_cli.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\io\serial_msp.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\rx\pwm.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\rx\rx.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\sensors\acceleration.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\sensors\barometer.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\sensors\battery.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\sensors\boardalignment.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\sensors\compass.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\sensors\gyro.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\sensors\initialisation.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\forward.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\frsky.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\hott.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\ltm.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\mavlink.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\mfd.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\msp.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\nmea.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\position_estimation_log.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\smartport.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\telemetry\telemetry.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\TinyGPS.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\crossfire.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\frskyd.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\frskyx.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\gps_estimation.c.o
+In file included from src/u360gts/telemetry/mavlink/common/common.h:2772,
+                 from src/u360gts/telemetry/mavlink/common/mavlink.h:32,
+                 from src/u360gts/telemetry/mavlink.c:41:
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_attitude_target.h: In function 
+'mavlink_msg_set_attitude_target_encode':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_attitude_target.h:241:240: warning: taking address of packed 
+member of 'struct __mavlink_set_attitude_target_t' may result in an unaligned pointer value 
+[-Waddress-of-packed-member]
+  241 |     return mavlink_msg_set_attitude_target_pack(system_id, component_id, msg, 
+set_attitude_target->time_boot_ms, set_attitude_target->target_system, set_attitude_target->target_component, 
+set_attitude_target->type_mask, set_attitude_target->q, set_attitude_target->body_roll_rate, 
+set_attitude_target->body_pitch_rate, set_attitude_target->body_yaw_rate, set_attitude_target->thrust, 
+set_attitude_target->thrust_body);
+      |                                                                                                                
+                                                                                                             
+~~~~~~~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_attitude_target.h:241:404: warning: taking address of packed 
+member of 'struct __mavlink_set_attitude_target_t' may result in an unaligned pointer value 
+[-Waddress-of-packed-member]
+  241 |     return mavlink_msg_set_attitude_target_pack(system_id, component_id, msg, 
+set_attitude_target->time_boot_ms, set_attitude_target->target_system, set_attitude_target->target_component, 
+set_attitude_target->type_mask, set_attitude_target->q, set_attitude_target->body_roll_rate, 
+set_attitude_target->body_pitch_rate, set_attitude_target->body_yaw_rate, set_attitude_target->thrust, 
+set_attitude_target->thrust_body);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+                                   ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_attitude_target.h: In function 
+'mavlink_msg_set_attitude_target_encode_chan':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_attitude_target.h:255:251: warning: taking address of packed 
+member of 'struct __mavlink_set_attitude_target_t' may result in an unaligned pointer value 
+[-Waddress-of-packed-member]
+  255 |     return mavlink_msg_set_attitude_target_pack_chan(system_id, component_id, chan, msg, 
+set_attitude_target->time_boot_ms, set_attitude_target->target_system, set_attitude_target->target_component, 
+set_attitude_target->type_mask, set_attitude_target->q, set_attitude_target->body_roll_rate, 
+set_attitude_target->body_pitch_rate, set_attitude_target->body_yaw_rate, set_attitude_target->thrust, 
+set_attitude_target->thrust_body);
+      |                                                                                                                
+                                                                                                                       
+ ~~~~~~~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_attitude_target.h:255:415: warning: taking address of packed 
+member of 'struct __mavlink_set_attitude_target_t' may result in an unaligned pointer value 
+[-Waddress-of-packed-member]
+  255 |     return mavlink_msg_set_attitude_target_pack_chan(system_id, component_id, chan, msg, 
+set_attitude_target->time_boot_ms, set_attitude_target->target_system, set_attitude_target->target_component, 
+set_attitude_target->type_mask, set_attitude_target->q, set_attitude_target->body_roll_rate, 
+set_attitude_target->body_pitch_rate, set_attitude_target->body_yaw_rate, set_attitude_target->thrust, 
+set_attitude_target->thrust_body);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+                                              ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_attitude_target.h: In function 
+'mavlink_msg_set_attitude_target_encode_status':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_attitude_target.h:269:257: warning: taking address of packed 
+member of 'struct __mavlink_set_attitude_target_t' may result in an unaligned pointer value 
+[-Waddress-of-packed-member]
+  269 |     return mavlink_msg_set_attitude_target_pack_status(system_id, component_id, _status, msg,  
+set_attitude_target->time_boot_ms, set_attitude_target->target_system, set_attitude_target->target_component, 
+set_attitude_target->type_mask, set_attitude_target->q, set_attitude_target->body_roll_rate, 
+set_attitude_target->body_pitch_rate, set_attitude_target->body_yaw_rate, set_attitude_target->thrust, 
+set_attitude_target->thrust_body);
+      |                                                                                                                
+                                                                                                                       
+       ~~~~~~~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_attitude_target.h:269:421: warning: taking address of packed 
+member of 'struct __mavlink_set_attitude_target_t' may result in an unaligned pointer value 
+[-Waddress-of-packed-member]
+  269 |     return mavlink_msg_set_attitude_target_pack_status(system_id, component_id, _status, msg,  
+set_attitude_target->time_boot_ms, set_attitude_target->target_system, set_attitude_target->target_component, 
+set_attitude_target->type_mask, set_attitude_target->q, set_attitude_target->body_roll_rate, 
+set_attitude_target->body_pitch_rate, set_attitude_target->body_yaw_rate, set_attitude_target->thrust, 
+set_attitude_target->thrust_body);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+                                                    ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~
+In file included from src/u360gts/telemetry/mavlink/common/common.h:2815:
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_distance_sensor.h: In function 'mavlink_msg_distance_sensor_encode':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_distance_sensor.h:264:385: warning: taking address of packed member 
+of 'struct __mavlink_distance_sensor_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  264 |     return mavlink_msg_distance_sensor_pack(system_id, component_id, msg, distance_sensor->time_boot_ms, 
+distance_sensor->min_distance, distance_sensor->max_distance, distance_sensor->current_distance, 
+distance_sensor->type, distance_sensor->id, distance_sensor->orientation, distance_sensor->covariance, 
+distance_sensor->horizontal_fov, distance_sensor->vertical_fov, distance_sensor->quaternion, 
+distance_sensor->signal_quality);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+                    ~~~~~~~~~~~~~~~^~~~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_distance_sensor.h: In function 
+'mavlink_msg_distance_sensor_encode_chan':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_distance_sensor.h:278:396: warning: taking address of packed member 
+of 'struct __mavlink_distance_sensor_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  278 |     return mavlink_msg_distance_sensor_pack_chan(system_id, component_id, chan, msg, 
+distance_sensor->time_boot_ms, distance_sensor->min_distance, distance_sensor->max_distance, 
+distance_sensor->current_distance, distance_sensor->type, distance_sensor->id, distance_sensor->orientation, 
+distance_sensor->covariance, distance_sensor->horizontal_fov, distance_sensor->vertical_fov, 
+distance_sensor->quaternion, distance_sensor->signal_quality);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+                               ~~~~~~~~~~~~~~~^~~~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_distance_sensor.h: In function 
+'mavlink_msg_distance_sensor_encode_status':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_distance_sensor.h:292:402: warning: taking address of packed member 
+of 'struct __mavlink_distance_sensor_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  292 |     return mavlink_msg_distance_sensor_pack_status(system_id, component_id, _status, msg,  
+distance_sensor->time_boot_ms, distance_sensor->min_distance, distance_sensor->max_distance, 
+distance_sensor->current_distance, distance_sensor->type, distance_sensor->id, distance_sensor->orientation, 
+distance_sensor->covariance, distance_sensor->horizontal_fov, distance_sensor->vertical_fov, 
+distance_sensor->quaternion, distance_sensor->signal_quality);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+                                     ~~~~~~~~~~~~~~~^~~~~~~~~~~~
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\interpolation.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\ltm.c.o
+In file included from src/u360gts/telemetry/mavlink/common/common.h:2829:
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_battery_status.h: In function 'mavlink_msg_battery_status_encode':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_battery_status.h:289:193: warning: taking address of packed member 
+of 'struct __mavlink_battery_status_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  289 |     return mavlink_msg_battery_status_pack(system_id, component_id, msg, battery_status->id, 
+battery_status->battery_function, battery_status->type, battery_status->temperature, battery_status->voltages, 
+battery_status->current_battery, battery_status->current_consumed, battery_status->energy_consumed, 
+battery_status->battery_remaining, battery_status->time_remaining, battery_status->charge_state, 
+battery_status->voltages_ext, battery_status->mode, battery_status->fault_bitmask);
+      |                                                                                                                
+                                                                   ~~~~~~~~~~~~~~^~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_battery_status.h:289:416: warning: taking address of packed member 
+of 'struct __mavlink_battery_status_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  289 |     return mavlink_msg_battery_status_pack(system_id, component_id, msg, battery_status->id, 
+battery_status->battery_function, battery_status->type, battery_status->temperature, battery_status->voltages, 
+battery_status->current_battery, battery_status->current_consumed, battery_status->energy_consumed, 
+battery_status->battery_remaining, battery_status->time_remaining, battery_status->charge_state, 
+battery_status->voltages_ext, battery_status->mode, battery_status->fault_bitmask);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+                                                    ~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_battery_status.h: In function 
+'mavlink_msg_battery_status_encode_chan':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_battery_status.h:303:204: warning: taking address of packed member 
+of 'struct __mavlink_battery_status_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  303 |     return mavlink_msg_battery_status_pack_chan(system_id, component_id, chan, msg, battery_status->id, 
+battery_status->battery_function, battery_status->type, battery_status->temperature, battery_status->voltages, 
+battery_status->current_battery, battery_status->current_consumed, battery_status->energy_consumed, 
+battery_status->battery_remaining, battery_status->time_remaining, battery_status->charge_state, 
+battery_status->voltages_ext, battery_status->mode, battery_status->fault_bitmask);
+      |                                                                                                                
+                                                                              ~~~~~~~~~~~~~~^~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_battery_status.h:303:427: warning: taking address of packed member 
+of 'struct __mavlink_battery_status_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  303 |     return mavlink_msg_battery_status_pack_chan(system_id, component_id, chan, msg, battery_status->id, 
+battery_status->battery_function, battery_status->type, battery_status->temperature, battery_status->voltages, 
+battery_status->current_battery, battery_status->current_consumed, battery_status->energy_consumed, 
+battery_status->battery_remaining, battery_status->time_remaining, battery_status->charge_state, 
+battery_status->voltages_ext, battery_status->mode, battery_status->fault_bitmask);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+                                                               ~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_battery_status.h: In function 
+'mavlink_msg_battery_status_encode_status':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_battery_status.h:317:210: warning: taking address of packed member 
+of 'struct __mavlink_battery_status_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  317 |     return mavlink_msg_battery_status_pack_status(system_id, component_id, _status, msg,  battery_status->id, 
+battery_status->battery_function, battery_status->type, battery_status->temperature, battery_status->voltages, 
+battery_status->current_battery, battery_status->current_consumed, battery_status->energy_consumed, 
+battery_status->battery_remaining, battery_status->time_remaining, battery_status->charge_state, 
+battery_status->voltages_ext, battery_status->mode, battery_status->fault_bitmask);
+      |                                                                                                                
+                                                                                    ~~~~~~~~~~~~~~^~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_battery_status.h:317:433: warning: taking address of packed member 
+of 'struct __mavlink_battery_status_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  317 |     return mavlink_msg_battery_status_pack_status(system_id, component_id, _status, msg,  battery_status->id, 
+battery_status->battery_function, battery_status->type, battery_status->temperature, battery_status->voltages, 
+battery_status->current_battery, battery_status->current_consumed, battery_status->energy_consumed, 
+battery_status->battery_remaining, battery_status->time_remaining, battery_status->charge_state, 
+battery_status->voltages_ext, battery_status->mode, battery_status->fault_bitmask);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+                                                                     ~~~~~~~~~~~~~~^~~~~~~~~~~~~~
+In file included from src/u360gts/telemetry/mavlink/common/common.h:2831:
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_landing_target.h: In function 'mavlink_msg_landing_target_encode':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_landing_target.h:288:347: warning: taking address of packed member 
+of 'struct __mavlink_landing_target_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  288 |     return mavlink_msg_landing_target_pack(system_id, component_id, msg, landing_target->time_usec, 
+landing_target->target_num, landing_target->frame, landing_target->angle_x, landing_target->angle_y, 
+landing_target->distance, landing_target->size_x, landing_target->size_y, landing_target->x, landing_target->y, 
+landing_target->z, landing_target->q, landing_target->type, landing_target->position_valid);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                      ~~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_landing_target.h: In function 
+'mavlink_msg_landing_target_encode_chan':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_landing_target.h:302:358: warning: taking address of packed member 
+of 'struct __mavlink_landing_target_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  302 |     return mavlink_msg_landing_target_pack_chan(system_id, component_id, chan, msg, landing_target->time_usec, 
+landing_target->target_num, landing_target->frame, landing_target->angle_x, landing_target->angle_y, 
+landing_target->distance, landing_target->size_x, landing_target->size_y, landing_target->x, landing_target->y, 
+landing_target->z, landing_target->q, landing_target->type, landing_target->position_valid);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                 
+~~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_landing_target.h: In function 
+'mavlink_msg_landing_target_encode_status':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_landing_target.h:316:364: warning: taking address of packed member 
+of 'struct __mavlink_landing_target_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  316 |     return mavlink_msg_landing_target_pack_status(system_id, component_id, _status, msg,  
+landing_target->time_usec, landing_target->target_num, landing_target->frame, landing_target->angle_x, 
+landing_target->angle_y, landing_target->distance, landing_target->size_x, landing_target->size_y, landing_target->x, 
+landing_target->y, landing_target->z, landing_target->q, landing_target->type, landing_target->position_valid);
+      |                                                                                                                
+                                                                                                                       
+                                                                                                                       
+~~~~~~~~~~~~~~^~~
+In file included from src/u360gts/telemetry/mavlink/common/common.h:2842:
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_home_position.h: In function 'mavlink_msg_home_position_encode':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_home_position.h:268:216: warning: taking address of packed member 
+of 'struct __mavlink_home_position_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  268 |     return mavlink_msg_home_position_pack(system_id, component_id, msg, home_position->latitude, 
+home_position->longitude, home_position->altitude, home_position->x, home_position->y, home_position->z, 
+home_position->q, home_position->approach_x, home_position->approach_y, home_position->approach_z, 
+home_position->time_usec);
+      |                                                                                                                
+                                                                                           ~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_home_position.h: In function 
+'mavlink_msg_home_position_encode_chan':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_home_position.h:282:227: warning: taking address of packed member 
+of 'struct __mavlink_home_position_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  282 |     return mavlink_msg_home_position_pack_chan(system_id, component_id, chan, msg, home_position->latitude, 
+home_position->longitude, home_position->altitude, home_position->x, home_position->y, home_position->z, 
+home_position->q, home_position->approach_x, home_position->approach_y, home_position->approach_z, 
+home_position->time_usec);
+      |                                                                                                                
+                                                                                                      ~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_home_position.h: In function 
+'mavlink_msg_home_position_encode_status':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_home_position.h:296:233: warning: taking address of packed member 
+of 'struct __mavlink_home_position_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  296 |     return mavlink_msg_home_position_pack_status(system_id, component_id, _status, msg,  
+home_position->latitude, home_position->longitude, home_position->altitude, home_position->x, home_position->y, 
+home_position->z, home_position->q, home_position->approach_x, home_position->approach_y, home_position->approach_z, 
+home_position->time_usec);
+      |                                                                                                                
+                                                                                                            
+~~~~~~~~~~~~~^~~
+In file included from src/u360gts/telemetry/mavlink/common/common.h:2843:
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_home_position.h: In function 
+'mavlink_msg_set_home_position_encode':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_home_position.h:264:282: warning: taking address of packed 
+member of 'struct __mavlink_set_home_position_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  264 |     return mavlink_msg_set_home_position_pack(system_id, component_id, msg, set_home_position->target_system, 
+set_home_position->latitude, set_home_position->longitude, set_home_position->altitude, set_home_position->x, 
+set_home_position->y, set_home_position->z, set_home_position->q, set_home_position->approach_x, 
+set_home_position->approach_y, set_home_position->approach_z, set_home_position->time_usec);
+      |                                                                                                                
+                                                                                                                       
+                                  ~~~~~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_home_position.h: In function 
+'mavlink_msg_set_home_position_encode_chan':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_home_position.h:278:293: warning: taking address of packed 
+member of 'struct __mavlink_set_home_position_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  278 |     return mavlink_msg_set_home_position_pack_chan(system_id, component_id, chan, msg, 
+set_home_position->target_system, set_home_position->latitude, set_home_position->longitude, 
+set_home_position->altitude, set_home_position->x, set_home_position->y, set_home_position->z, set_home_position->q, 
+set_home_position->approach_x, set_home_position->approach_y, set_home_position->approach_z, 
+set_home_position->time_usec);
+      |                                                                                                                
+                                                                                                                       
+                                             ~~~~~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_home_position.h: In function 
+'mavlink_msg_set_home_position_encode_status':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_set_home_position.h:292:299: warning: taking address of packed 
+member of 'struct __mavlink_set_home_position_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  292 |     return mavlink_msg_set_home_position_pack_status(system_id, component_id, _status, msg,  
+set_home_position->target_system, set_home_position->latitude, set_home_position->longitude, 
+set_home_position->altitude, set_home_position->x, set_home_position->y, set_home_position->z, set_home_position->q, 
+set_home_position->approach_x, set_home_position->approach_y, set_home_position->approach_z, 
+set_home_position->time_usec);
+      |                                                                                                                
+                                                                                                                       
+                                                   ~~~~~~~~~~~~~~~~~^~~
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\main.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\math.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\mavlink.c.o
+In file included from src/u360gts/telemetry/mavlink/common/common.h:2879:
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_autopilot_state_for_gimbal_device.h: In function 
+'mavlink_msg_autopilot_state_for_gimbal_device_encode':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_autopilot_state_for_gimbal_device.h:276:278: warning: taking 
+address of packed member of 'struct __mavlink_autopilot_state_for_gimbal_device_t' may result in an unaligned pointer 
+value [-Waddress-of-packed-member]
+  276 |     return mavlink_msg_autopilot_state_for_gimbal_device_pack(system_id, component_id, msg, 
+autopilot_state_for_gimbal_device->target_system, autopilot_state_for_gimbal_device->target_component, 
+autopilot_state_for_gimbal_device->time_boot_us, autopilot_state_for_gimbal_device->q, 
+autopilot_state_for_gimbal_device->q_estimated_delay_us, autopilot_state_for_gimbal_device->vx, 
+autopilot_state_for_gimbal_device->vy, autopilot_state_for_gimbal_device->vz, 
+autopilot_state_for_gimbal_device->v_estimated_delay_us, 
+autopilot_state_for_gimbal_device->feed_forward_angular_velocity_z, 
+autopilot_state_for_gimbal_device->estimator_status, autopilot_state_for_gimbal_device->landed_state, 
+autopilot_state_for_gimbal_device->angular_velocity_z);
+      |                                                                                                                
+                                                                                                                       
+              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_autopilot_state_for_gimbal_device.h: In function 
+'mavlink_msg_autopilot_state_for_gimbal_device_encode_chan':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_autopilot_state_for_gimbal_device.h:290:289: warning: taking 
+address of packed member of 'struct __mavlink_autopilot_state_for_gimbal_device_t' may result in an unaligned pointer 
+value [-Waddress-of-packed-member]
+  290 |     return mavlink_msg_autopilot_state_for_gimbal_device_pack_chan(system_id, component_id, chan, msg, 
+autopilot_state_for_gimbal_device->target_system, autopilot_state_for_gimbal_device->target_component, 
+autopilot_state_for_gimbal_device->time_boot_us, autopilot_state_for_gimbal_device->q, 
+autopilot_state_for_gimbal_device->q_estimated_delay_us, autopilot_state_for_gimbal_device->vx, 
+autopilot_state_for_gimbal_device->vy, autopilot_state_for_gimbal_device->vz, 
+autopilot_state_for_gimbal_device->v_estimated_delay_us, 
+autopilot_state_for_gimbal_device->feed_forward_angular_velocity_z, 
+autopilot_state_for_gimbal_device->estimator_status, autopilot_state_for_gimbal_device->landed_state, 
+autopilot_state_for_gimbal_device->angular_velocity_z);
+      |                                                                                                                
+                                                                                                                       
+                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_autopilot_state_for_gimbal_device.h: In function 
+'mavlink_msg_autopilot_state_for_gimbal_device_encode_status':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_autopilot_state_for_gimbal_device.h:304:295: warning: taking 
+address of packed member of 'struct __mavlink_autopilot_state_for_gimbal_device_t' may result in an unaligned pointer 
+value [-Waddress-of-packed-member]
+  304 |     return mavlink_msg_autopilot_state_for_gimbal_device_pack_status(system_id, component_id, _status, msg,  
+autopilot_state_for_gimbal_device->target_system, autopilot_state_for_gimbal_device->target_component, 
+autopilot_state_for_gimbal_device->time_boot_us, autopilot_state_for_gimbal_device->q, 
+autopilot_state_for_gimbal_device->q_estimated_delay_us, autopilot_state_for_gimbal_device->vx, 
+autopilot_state_for_gimbal_device->vy, autopilot_state_for_gimbal_device->vz, 
+autopilot_state_for_gimbal_device->v_estimated_delay_us, 
+autopilot_state_for_gimbal_device->feed_forward_angular_velocity_z, 
+autopilot_state_for_gimbal_device->estimator_status, autopilot_state_for_gimbal_device->landed_state, 
+autopilot_state_for_gimbal_device->angular_velocity_z);
+      |                                                                                                                
+                                                                                                                       
+                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\mfd.c.o
+In file included from src/u360gts/telemetry/mavlink/common/common.h:2893:
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_obstacle_distance.h: In function 
+'mavlink_msg_obstacle_distance_encode':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_obstacle_distance.h:228:156: warning: taking address of packed 
+member of 'struct __mavlink_obstacle_distance_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  228 |     return mavlink_msg_obstacle_distance_pack(system_id, component_id, msg, obstacle_distance->time_usec, 
+obstacle_distance->sensor_type, obstacle_distance->distances, obstacle_distance->increment, 
+obstacle_distance->min_distance, obstacle_distance->max_distance, obstacle_distance->increment_f, 
+obstacle_distance->angle_offset, obstacle_distance->frame);
+      |                                                                                                                
+                           ~~~~~~~~~~~~~~~~~^~~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_obstacle_distance.h: In function 
+'mavlink_msg_obstacle_distance_encode_chan':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_obstacle_distance.h:242:167: warning: taking address of packed 
+member of 'struct __mavlink_obstacle_distance_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  242 |     return mavlink_msg_obstacle_distance_pack_chan(system_id, component_id, chan, msg, 
+obstacle_distance->time_usec, obstacle_distance->sensor_type, obstacle_distance->distances, 
+obstacle_distance->increment, obstacle_distance->min_distance, obstacle_distance->max_distance, 
+obstacle_distance->increment_f, obstacle_distance->angle_offset, obstacle_distance->frame);
+      |                                                                                                                
+                                      ~~~~~~~~~~~~~~~~~^~~~~~~~~~~
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_obstacle_distance.h: In function 
+'mavlink_msg_obstacle_distance_encode_status':
+src/u360gts/telemetry/mavlink/common/./mavlink_msg_obstacle_distance.h:256:173: warning: taking address of packed 
+member of 'struct __mavlink_obstacle_distance_t' may result in an unaligned pointer value [-Waddress-of-packed-member]
+  256 |     return mavlink_msg_obstacle_distance_pack_status(system_id, component_id, _status, msg,  
+obstacle_distance->time_usec, obstacle_distance->sensor_type, obstacle_distance->distances, 
+obstacle_distance->increment, obstacle_distance->min_distance, obstacle_distance->max_distance, 
+obstacle_distance->increment_f, obstacle_distance->angle_offset, obstacle_distance->frame);
+      |                                                                                                                
+                                            ~~~~~~~~~~~~~~~~~^~~~~~~~~~~
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\pitlab.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\protocol_detection.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\rvosd.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\tracker\telemetry.c.o
+Compiling .pio\build\esp32-p4\src\u360gts\version.c.o
+Compiling .pio\build\esp32-p4\src\u360gts_init.c.o
+Compiling .pio\build\esp32-p4\src\wifi_manager.cpp.o
+Building .pio\build\esp32-p4\bootloader.bin
+Generating partitions .pio\build\esp32-p4\partitions.bin
+Compiling .pio\build\esp32-p4\FrameworkArduino\ColorFormat.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\Esp.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\FirmwareMSC.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\FunctionalInterrupt.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\HEXBuilder.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\HWCDC.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\HardwareSerial.cpp.o
+esptool v5.1.2
+Creating ESP32P4 image...
+Merged 2 ELF sections.
+Successfully created ESP32P4 image.
+Compiling .pio\build\esp32-p4\FrameworkArduino\HashBuilder.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\IPAddress.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\MD5Builder.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\MacAddress.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\Print.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\Stream.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\StreamString.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\Tone.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\USB.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\USBCDC.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\USBMSC.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\WMath.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\WString.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\base64.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\cbuf.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\chip-debug-report.cpp.o
+src/wifi_manager.cpp: In function 'void wifi_event_handler(arduino_event_id_t, arduino_event_info_t)':
+src/wifi_manager.cpp:55:13: warning: '++' expression of 'volatile'-qualified type is deprecated [-Wvolatile]
+   55 |             staDisconnects++;
+      |             ^~~~~~~~~~~~~~
+src/wifi_manager.cpp: In function 'void tcp_cli_loop()':
+src/wifi_manager.cpp:142:31: warning: using value of assignment with 'volatile'-qualified left operand is deprecated 
+[-Wvolatile]
+  142 |         tcpRxHead = tcpRxTail = 0;
+      |                     ~~~~~~~~~~^~~
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-adc.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-bt.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-cpu.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-dac.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-gpio.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-hosted.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-i2c-ng.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-i2c-slave.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-i2c.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-ledc.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-log-wrapper.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-matrix.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-misc.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-periman.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-psram.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-rgb-led.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-rmt.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-sigmadelta.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-spi.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-time.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-timer.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-tinyusb.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-touch-ng.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-touch.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\esp32-hal-uart.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\firmware_msc_fat.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\freertos_stats.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\idf_openthread_mpool_wrapper.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\libb64\cdecode.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\libb64\cencode.c.o
+In file included from 
+C:/Users/Byte.DESKTOP-JN9IU2Q/.platformio/packages/framework-arduinoespressif32/cores/esp32/esp32-hal-spi.c:65:
+C:/Users/Byte.DESKTOP-JN9IU2Q/.platformio/packages/framework-arduinoespressif32/cores/esp32/esp32-hal-spi.c: In 
+function '_spiSetClockDivInternal':
+C:/Users/Byte.DESKTOP-JN9IU2Q/.platformio/packages/framework-arduinoespressif32/cores/esp32/esp32-hal-spi.c:582:32: 
+warning: passing argument 1 of 'spi_ll_set_clk_source' discards 'volatile' qualifier from pointer target type 
+[-Wdiscarded-qualifiers]
+  582 |       spi_ll_set_clk_source(spi->dev, new_clk_src ? SPI_CLK_SRC_SPLL : SPI_CLK_SRC_XTAL);
+      |                             ~~~^~~~~
+C:/Users/Byte.DESKTOP-JN9IU2Q/.platformio/packages/framework-arduinoespressif32-libs/esp32p4_es/include/hal/esp32p4/inc
+lude/hal/spi_ll.h:179:53: note: expected 'spi_dev_t *' but argument is of type 'volatile spi_dev_t *'
+  179 | static inline void spi_ll_set_clk_source(spi_dev_t *hw, spi_clock_source_t clk_source)
+      |                                          ~~~~~~~~~~~^~
+Compiling .pio\build\esp32-p4\FrameworkArduino\main.cpp.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\stdlib_noniso.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\wiring_pulse.c.o
+Compiling .pio\build\esp32-p4\FrameworkArduino\wiring_shift.c.o
+Archiving .pio\build\esp32-p4\libFrameworkArduino.a
+Indexing .pio\build\esp32-p4\libFrameworkArduino.a
+Linking .pio\build\esp32-p4\firmware.elf
+Firmware metrics can not be shown. Set the terminal codepage to "utf-8" or "cp65001" on Windows.
+Retrieving maximum program size .pio\build\esp32-p4\firmware.elf
+Checking size .pio\build\esp32-p4\firmware.elf
+Advanced Memory Usage is available via "PlatformIO Home > Project Inspect"
+RAM:   [==        ]  16.2% (used 52984 bytes from 327680 bytes)
+Flash: [========= ]  86.7% (used 1136574 bytes from 1310720 bytes)
+Building .pio\build\esp32-p4\firmware.bin with action:
+  $ERASETOOL --chip esp32p4 elf2image --flash-mode ${__get_board_flash_mode(__env__)} --flash-freq ${__get_board_f_image(__env__)} --flash-size 4MB --elf-sha256-offset 0xb0 -o "$TARGET" "$SOURCES"
+Building .pio\build\esp32-p4\firmware.bin
+esptool v5.1.2
+Creating ESP32P4 image...
+Merged 4 ELF sections.
+Successfully created ESP32P4 image.
+========================= [SUCCESS] Took 44.55 seconds =========================
+
