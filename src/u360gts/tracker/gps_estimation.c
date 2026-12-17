@@ -38,6 +38,13 @@ uint16_t positionIndex=0;
 
 bool interpolationOn;
 
+/* Definiciones de las variables declaradas extern en gps_estimation.h
+ * (antes: definiciones tentativas en la cabecera; Fase 1 del plan de
+ * refactorización). */
+epsVector_t targetLast;
+epsVector_t targetCurrent;
+epsVector_t targetEstimated;
+
 #define PVQ_ELEMENTS 20
 pvQElement_t epsVectors[PVQ_ELEMENTS];
 int PVQ_SIZE;

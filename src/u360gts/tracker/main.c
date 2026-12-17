@@ -286,11 +286,6 @@ uint16_t EPS_FREQUENCY;
 //DEBUG VARS
 uint16_t debugIndex=0;
 
-//LAT,LON esttimation
-extern epsVector_t targetLast;
-extern epsVector_t targetCurrent;
-extern epsVector_t targetEstimated;
-
 int16_t  imuheading=0;
 
 

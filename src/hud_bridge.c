@@ -32,9 +32,6 @@
 #include "config/config_profile.h"
 #include "config/config_master.h"
 
-extern uint16_t pwmPan0;
-extern uint16_t pwmPanCalibrationPulse;
-
 uint16_t hud_get_protocol(void)
 {
     return masterConfig.telemetry_protocol;

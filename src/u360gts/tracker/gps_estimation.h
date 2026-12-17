@@ -17,6 +17,9 @@
  *
  */
 
+#ifndef TRACKER_GPS_ESTIMATION_H
+#define TRACKER_GPS_ESTIMATION_H
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -55,9 +58,11 @@ typedef struct {
 
 
 
-epsVector_t targetLast;
-epsVector_t targetCurrent;
-epsVector_t targetEstimated;
+/* Definiciones reales en gps_estimation.c (antes: definiciones tentativas
+ * en esta cabecera; Fase 1 del plan de refactorización). */
+extern epsVector_t targetLast;
+extern epsVector_t targetCurrent;
+extern epsVector_t targetEstimated;
 
 void pvInit(void);
 bool pvFull();
@@ -72,3 +77,5 @@ void epsVectorCurrentToLast(epsVector_t *current,epsVector_t *last);
 void epsVectorDecompose(epsVector_t *pvector);
 float epsVectorSpeed(uint32_t last_time,uint32_t currentTime, float distance);
 uint16_t getPositionVectorIndex(void);
+
+#endif // TRACKER_GPS_ESTIMATION_H

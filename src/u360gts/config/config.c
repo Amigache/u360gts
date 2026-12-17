@@ -148,6 +148,17 @@ static uint32_t activeFeaturesLatch = 0;
 static uint8_t currentControlRateProfileIndex = 0;
 controlRateConfig_t *currentControlRateProfile;
 
+/* Definiciones de las variables declaradas extern en config/config.h
+ * (antes: definiciones tentativas en la cabecera; Fase 1 del plan de
+ * refactorizacion). */
+uint8_t pwmPanPin;
+uint16_t pwmPan0;
+uint16_t pwmPanCalibrationPulse;
+
+int16_t OFFSET;
+int8_t OFFSET_TRIM;
+float DECLINATION;
+
 static const uint8_t EEPROM_CONF_VERSION = 107;
 
 static void resetAccelerometerTrims(flightDynamicsTrims_t *accelerometerTrims)

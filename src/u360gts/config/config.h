@@ -42,13 +42,16 @@ typedef enum {
 	FEATURE_RX_PPM = 1 << 15,*/
 } features_e;
 
-uint8_t pwmPanPin;
-uint16_t pwmPan0;
-uint16_t pwmPanCalibrationPulse;
+/* Declaraciones extern: las definiciones reales viven en config/config.c
+ * (antes eran definiciones tentativas en esta cabecera; Fase 1 del plan
+ * de refactorización). */
+extern uint8_t pwmPanPin;
+extern uint16_t pwmPan0;
+extern uint16_t pwmPanCalibrationPulse;
 
-int16_t OFFSET;
-int8_t OFFSET_TRIM;
-float DECLINATION;
+extern int16_t OFFSET;
+extern int8_t OFFSET_TRIM;
+extern float DECLINATION;
 
 void handleOneshotFeatureChangeOnRestart(void);
 void latchActiveFeatures(void);

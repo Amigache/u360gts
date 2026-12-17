@@ -94,3 +94,55 @@ y el baseline real (609) queda explicada: el log viejo era incremental y
 tenía líneas truncadas. Los bins son idénticos (mismas métricas de RAM/flash).
 
 **Siguiente fase:** Fase 1 — Globales fuera de cabeceras (extern).
+
+### Fase 1 — Globales fuera de cabeceras (extern) — COMPLETADA (17/12/2026)
+
+**Ficheros modificados:**
+- `config/config.h`: las 6 definiciones tentativas (`pwmPanPin`, `pwmPan0`,
+  `pwmPanCalibrationPulse`, `OFFSET`, `OFFSET_TRIM`, `DECLINATION`) → `extern`.
+- `config/config.c`: definiciones reales de esas 6 variables (grupo de
+  globales, junto a `masterConfig`). **Nota:** el fichero no es UTF-8
+  válido (bytes cp1252 heredados en comentarios); se editó con round-trip
+  byte-preservante (ISO-8859-1) y el bloque insertado es ASCII.
+- `tracker/TinyGPS.h`: guarda de inclusión `TRACKER_TINYGPS_H` +
+  `#include <stdint.h>/<stdbool.h>` (cabecera autocontenida); las 36
+  definiciones tentativas → `extern`; eliminada la línea
+  `static const float GPS_INVALID_F_*` (movida al .c).
+- `tracker/TinyGPS.c`: las 36 definiciones reales + centinelas
+  `static const float GPS_INVALID_F_ANGLE/ALTITUDE/SPEED = 0.0` (conservan
+  el valor vigente; los originales 1000.0/1000000.0/-1.0 quedan comentados
+  arriba para que la Fase 3 los restaure).
+- `tracker/gps_estimation.h`: guarda `TRACKER_GPS_ESTIMATION_H`;
+  `targetLast`/`targetCurrent`/`targetEstimated` → `extern`.
+- `tracker/gps_estimation.c`: las 3 definiciones reales.
+- `src/hud_bridge.c`: eliminados los `extern` redundantes de
+  `pwmPan0`/`pwmPanCalibrationPulse` (la cabecera ya los declara).
+- `tracker/main.c`: eliminados los `extern` redundantes de
+  `targetLast`/`targetCurrent`/`targetEstimated` (ídem).
+
+**Tests:**
+- T1: las 3 cabeceras no contienen definiciones sin `extern` (grep);
+  definiciones únicas en los `.c` correspondientes.
+- T2: SUCCESS en 46,7 s; **0 errores "multiple definition"**.
+- T3: **285 warnings** (baseline 609; **−324 exactos**: 192 config.h +
+  108 TinyGPS.h + 24 gps_estimation.h). "multiple common": 354 → **30**
+  (restantes: 19× `inputSource_e` → Fase 2; 11 variables de parsers
+  `alt`/`fix`/`NS`/`EW`/`lat_*`/`lon_*`/`sats` → Fase 4). Sin clases nuevas.
+- T4: RAM 16,8 % (54.972 B), flash 89,4 % (1.171.690 B), `firmware.bin`
+  1.200.752 B — idénticos al baseline (semántica inalterada, solo cambia
+  la resolución de símbolos).
+- T5: flasqueo + arranque OK; log idéntico al baseline
+  (`docs/refactor/fase1-boot.log`).
+- T6: CLI por TCP 23 **no ejecutable** (máquina de desarrollo no conectada
+  a la AP 192.168.50.x); HUD en LCD sin cámara. Arranque del núcleo
+  verificado vía USB COM49.
+
+**Warnings antes/después:** 609 → 285.
+
+**Incidencias:** `config.c` no es UTF-8 válido → edición byte-preservante
+(vía PowerShell/ISO-8859-1), contenido original intacto. Los `extern`
+redundantes de `runtime_config.h:115`, `imu.c:76`, `compass.c:86-88` y
+`display.c:93` se dejan tal cual (declaraciones duplicadas legales; su
+limpieza fina corresponde a fases posteriores).
+
+**Siguiente fase:** Fase 2 — Enums colgantes y typedef anónimos.
