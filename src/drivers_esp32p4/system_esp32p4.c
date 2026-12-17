@@ -137,7 +137,12 @@ void u360gtsWdtBootGuard(void)
         return; // arranque normal: nada que reportar
     }
 
-    ESP_LOGW("u360gts", "Reinicio por WATCHDOG detectado (reason=%d); consecutivos: %u",
+    // ESP_LOGE (no ESP_LOGW): la plataforma compila los logs por debajo de
+    // ERROR (sdkconfig ESP32-P4: CONFIG_LOG_DEFAULT_LEVEL_ERROR=y y
+    // CONFIG_LOG_MAXIMUM_LEVEL=1), asi que un W quedaria fuera en compile
+    // time. Verificado en banco: el W no aparecia en serie y el E del halt
+    // si. Un reset por WDT es un error real; mismo nivel que failureMode.
+    ESP_LOGE("u360gts", "Reinicio por WATCHDOG detectado (reason=%d); consecutivos: %u",
              (int)rr, (unsigned)wdtCount);
 
     if (nvsOk && wdtCount >= 3) {
