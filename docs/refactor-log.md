@@ -1585,6 +1585,22 @@ documentadas (pasos 4-5).
   Tracking homeHoldActive/homeHoldStartMs en hud_update; al cruzar el
   umbral (HOME_RESET_HOLD_MS=2000) se fuerza repintado inmediato y el
   botón se dibuja en C_RED con "RESET HOME!".
+- **15.2 bis (ad0501b) - fix post-T6:** la T6 de la fase 15 (usuario,
+  placa en banco) confirmó que el feedback funciona textualmente, pero
+  el borde rojo quedaba enmascarado: draw_button pinta C_CYAN mientras
+  el botón está "pressed" y durante el mantenimiento siempre lo está.
+  Fix: parámetro opcional forceBorder (defecto false, resto de botones
+  sin cambio) para usar el acento como borde aunque esté pulsado.
+  Build SUCCESS, +90 B; arranque OK (Ready 5148 ms).
+- T6 funcional (usuario, 2026-12-17, placa sola en banco): táctil OK
+  en todas las páginas; long-press HOME → texto "RESET HOME!" OK; tap
+  HOME → flash verde OK. SET HOME/RESET HOME son no-op en banco por
+  diseño del núcleo (requieren telemetría con sats o GPS local,
+  tracker/main.c:1159-1163/1167); pendiente de verificar con setup
+  real (receptor/GPS). El "mensaje de error" que el usuario vio una
+  vez al arrancar no se reprodujo con ninguna acción ni en capturas
+  de serie posteriores (arranque limpio hasta Ready!); se da por
+  transitorio.
 
 **15.3 (ccb5f89) - paso 3, delays de arranque (P3-33):**
 - Metodología: instrumentación temporal [F15DBG] (esp_timer + printf
