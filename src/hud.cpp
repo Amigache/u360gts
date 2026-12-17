@@ -762,6 +762,16 @@ static void render_diag_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     snprintf(info, sizeof(info), "MAG:%s  I2C ERR:%u", hud_has_mag() ? "OK" : "NO", (unsigned)i2cGetErrorCounter());
     draw_text(28, 198, info, hud_has_mag() ? C_GREEN : C_AMBER, 2);
 
+    // Fase 17: salud de la via tactil (GT911 via i2c_master con timeout
+    // finito + recuperacion automatica). ERR = errores I2C totales desde
+    // el arranque; REC = recuperaciones exitosas. Verde si nunca ha dado
+    // errores. Visibilidad en campo sin serie (mismo espiritu que el
+    // contador de errores del bus MAG de arriba).
+    char tpBuf[40];
+    snprintf(tpBuf, sizeof(tpBuf), "TP: ERR:%lu REC:%lu",
+             (unsigned long)gt911TouchGetTotalErrors(), (unsigned long)gt911TouchGetRecoveries());
+    draw_text(28, 226, tpBuf, (gt911TouchGetTotalErrors() || gt911TouchGetRecoveries()) ? C_AMBER : C_GREEN, 2);
+
     char offBuf[32];
     snprintf(offBuf, sizeof(offBuf), "OFFSET: %d DEG", (int)hud_get_offset());
     draw_text(20, 262, offBuf, C_WHITE, 3);
