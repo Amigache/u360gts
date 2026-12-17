@@ -315,11 +315,15 @@ static void draw_round_rect(int x, int y, int w, int h, int r, uint16_t c)
     }
 }
 
-static void draw_button(int x, int y, int w, int h, const char *label, uint16_t accent, bool pressed, int btnId, int fontScale)
+// forceBorder (fase 15.2 bis): usa el acento como borde aunque el boton
+// este pulsado. Necesario para el feedback del long-press de SET HOME:
+// sin el, el cian del estado "pressed" enmascaraba el rojo previsto
+// (detectado en la T6 de la fase 15 por el usuario).
+static void draw_button(int x, int y, int w, int h, const char *label, uint16_t accent, bool pressed, int btnId, int fontScale, bool forceBorder = false)
 {
     bool greenActive = is_flashing(btnId);
     uint16_t bg = greenActive ? 0x03E0 : (pressed ? C_BTN_ON : C_BTN);
-    uint16_t border = greenActive ? C_GREEN : (pressed ? C_CYAN : accent);
+    uint16_t border = greenActive ? C_GREEN : ((pressed && !forceBorder) ? C_CYAN : accent);
     fill_round_rect(x, y, w, h, 14, bg);
     draw_round_rect(x, y, w, h, 14, border);
     int tw = (int)strlen(label) * 6 * fontScale;
@@ -353,9 +357,9 @@ static bool btn_pressed(const hud_btn_t *b, bool touched, uint16_t tx, uint16_t 
     return touched && hit(tx, ty, b->x, b->y, b->w, b->h);
 }
 
-static void btn_draw(const hud_btn_t *b, const char *label, uint16_t accent, bool pressed)
+static void btn_draw(const hud_btn_t *b, const char *label, uint16_t accent, bool pressed, bool forceBorder = false)
 {
-    draw_button(b->x, b->y, b->w, b->h, label, accent, pressed, b->id, 2);
+    draw_button(b->x, b->y, b->w, b->h, label, accent, pressed, b->id, 2, forceBorder);
 }
 
 // Tabla de botones por pagina (solo geometria; etiqueta y acento se
@@ -536,9 +540,10 @@ static void render_hud_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     draw_card(576, 260, 208, 92, "PWM PAN/TILT", buf, C_GRAY);
 
     // Fase 15 (P3-30): al cruzar los 2 s de mantenido, el botón muestra
-    // que soltarlo dispara el RESET HOME del núcleo.
+    // que soltarlo dispara el RESET HOME del núcleo. forceBorder=true:
+    // el rojo se ve aunque el botón esté pulsado (15.2 bis).
     if (homeHoldActive && (int32_t)(millis() - homeHoldStartMs) > HOME_RESET_HOLD_MS) {
-        btn_draw(&BTN_HOME, "RESET HOME!", C_RED, homePressed);
+        btn_draw(&BTN_HOME, "RESET HOME!", C_RED, homePressed, true);
     } else {
         btn_draw(&BTN_HOME, "SET HOME", C_BORDER, homePressed);
     }
