@@ -628,3 +628,28 @@ usuario; upload + arranque OK ✓.
 
 **Siguiente fase:** Fase 8 — Decisiones MSP-RX y batería. **PREVIA OBLIGATORIA:
 consultar al usuario las decisiones D1-D4 (plan §4) antes de ejecutar.**
+
+### Decisiones previas de la Fase 8 (D1-D4) — CONFIRMADAS por el usuario (17/12/2026)
+
+Consultadas tras completar la Fase 7 (plan §4). El usuario eligió las cuatro
+opciones recomendadas:
+
+- **D1 = (a) Quitar el monitoreo de batería:** eliminar las llamadas del lazo
+  de control y dejar el módulo `sensors/battery.c` bajo `#ifdef
+  BATTERY_MONITOR` (no definido por defecto). La Fase 6 ya quitó el
+  `delay(40)`; `updateRSSI` se conserva (independiente del ADC stub — se
+  verificará si también lee `adcGetChannel`, en cuyo caso queda inerte y se
+  documenta).
+- **D2 = (a) MSP solo-TX:** eliminar de `io/serial_msp.c` el código muerto de
+  RX (`mspInit`, ambas versiones de `mspProcess`, `rxMsp*`, ~1.400-1.500
+  líneas) y eliminar `rx/msp.c`; conservar `sendMspTelemetry` (TX vivo),
+  `mspSetTelemetryPort`, `mspReleasePortIfAllocated` y `processOutCommand`;
+  documentar la decisión en el código/docs.
+- **D3 = (a) Eliminar los protocolos RX serial** (sbus/sumd/sumh/xbus/
+  spektrum, ~1.450 líneas muertas — Fase 10). Git conserva la historia.
+- **D4 = (a) Mantener todos los parsers RX del tracker** (MFD/FrSky/RVOSD/
+  LTM/Crossfire/PITLab, ~4.900 líneas) — soporte completo; revisar si la
+  flash se queda corta (hoy 89,5 % usada).
+
+**Siguiente fase:** Fase 8 — Decisiones MSP-RX y batería (decisiones ya
+tomadas; ejecutar según plan §Fase 8).
