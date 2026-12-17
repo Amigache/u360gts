@@ -86,7 +86,29 @@ El proyecto no usa OTA ni SPIFFS, así que no hay riesgo funcional.
    apagarlos de forma consistente.
 6. **Widgets de fuentes/blend**: `LV_DRAW_SW_SUPPORT_RGB565_SWAPPED`,
    `ARGB8888(+PREMULTIPLIED)`, `XRGB8888` vienen de `LV_USE_DRAW_SW` (=1);
-   apagarlos ahorro ~39 KB (con la fuente aligned).
+   apagarlos ahorró ~39 KB (con la fuente aligned).
+7. **`lv_display_create()` crea una screen default vacía y la deja activa**
+   (`lv_display.c`: `act_scr = lv_obj_create(NULL)`); las screens propias hay
+   que cargarlas con `lv_screen_load()`. Síntoma: LVGL renderiza la screen
+   default (fondo claro del tema) → **pantalla en blanco** aunque todo lo
+   demás funcione.
+8. **`LV_TICK_CUSTOM` ya no existe en 9.6** (define no-op silencioso): sin
+   tick, ningún timer vence y no hay refresco. La API es
+   `lv_tick_set_cb(cb)`; el spike engancha `millis()` desde código.
+   (Verificado: `LV_USE_GPU` tampoco existe; el renderer SW es
+   `LV_USE_DRAW_SW` y el PPA es `LV_USE_PPA`, default 0.)
+
+### Diagnóstico en banco (serpiente serial)
+
+El spike imprime `[lvgl-spike] flashes en 1 s: N` cada segundo (contador de
+flushes). Patrones verificados con el fix:
+
+- `0` el primer segundo (los timers no corren durante `setup()`; el primer
+  `lv_timer_handler` ocurre al entrar en `loop()`).
+- `20` el segundo siguiente: render inicial de pantalla completa = 20 franjas
+  de 480×40 (800/40) → render partial + blit correctos.
+- `1` por segundo en pantalla estática (solo se invalida el label de fps).
+- Ráfgares >100/s corresponden a interacción táctil.
 
 ## Log de arranque verificado (banco, COM49)
 

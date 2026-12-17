@@ -86,6 +86,9 @@ static void back_cb(lv_event_t *e)
 static void fps_timer_cb(lv_timer_t *t)
 {
     (void)t;
+    // Diagnostico por serial: prueba de que el pipeline render+flush vivo
+    // sin depender de mirar la pantalla.
+    Serial.printf("[lvgl-spike] flashes en 1 s: %lu\n", (unsigned long)flushCount);
     lv_label_set_text_fmt(fpsLabel, "flashes/s: %lu", (unsigned long)flushCount);
     flushCount = 0;
 }
@@ -162,6 +165,12 @@ static void build_demo()
     lv_obj_align(info, LV_ALIGN_TOP_MID, 0, 260);
 
     make_button(scr2, "< VOLVER", 480, back_cb);
+
+    // lv_display_create() crea una screen default vacia y la deja activa
+    // (lv_display.c: act_scr = lv_obj_create(NULL)); las screens del demo
+    // hay que cargarlas explicitamente, si no se renderiza la default
+    // (fondo claro del tema = pantalla en blanco).
+    lv_screen_load(scr1);
 }
 
 void lvgl_spike_init(st7701_lcd *lcd, gt911_touch *touch)
@@ -170,6 +179,11 @@ void lvgl_spike_init(st7701_lcd *lcd, gt911_touch *touch)
     spikeTouch = touch;
 
     lv_init();
+
+    // Tick: LVGL 9.6 no trae LV_TICK_CUSTOM; se engancha un callback que
+    // devuelve millis(). Sin esto el tick queda a 0, ningun timer vence y
+    // lv_timer_handler no renderiza nada (pantalla en blanco).
+    lv_tick_set_cb([]() -> uint32_t { return (uint32_t)millis(); });
 
     // Buffer partial: 480 x 40 lineas RGB565 = 38.400 B (internal RAM,
     // mismo patron que fillScreen del driver ST7701).

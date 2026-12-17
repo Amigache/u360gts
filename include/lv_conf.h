@@ -9,10 +9,9 @@
 /* 9.6: LV_COLOR_DEPTH esta deprecado; el knob es LV_COLOR_FORMAT_DEFAULT */
 #define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
 
-/* --- Tick: millis() de Arduino (no se necesita puerto serie extra) --- */
-#define LV_TICK_CUSTOM 1
-#define LV_TICK_CUSTOM_INCLUDE <Arduino.h>
-#define LV_TICK_CUSTOM_SYS_TIME_EXPR (millis())
+/* --- Tick: en 9.6 ya NO existe LV_TICK_CUSTOM (no-op silencioso); el tick
+ * se engancha desde codigo con lv_tick_set_cb(cb -> millis()). Ver
+ * lvgl_spike.cpp. --- */
 
 /* --- Memoria: heap por defecto (malloc/TLSF de IDF); los buffers de
  * render los gestiona el spike (heap_caps INTERNAL para DMA del DSI) --- */
@@ -76,7 +75,8 @@
 #define LV_USE_GRIDNAV 0
 #define LV_USE_VECTOR_GRAPHIC 0
 #define LV_USE_FLOAT 1
-#define LV_USE_GPU 0 /* sin PPA en el spike: render CPU puro para medir baseline */
+#define LV_USE_PPA 0 /* PPA del P4: default ya es 0; explicito para la migracion
+                      * (offload de render pendiente de evaluar en 2a iteracion) */
 /* Blends de formatos destino que el spike no usa (display = RGB565 puro,
  * sin imagenes). Defaults vienen de LV_USE_DRAW_SW (=1): se apagan a mano.
  * Se conservan AL88/I1/L8 (formatos origen de los glyphs de las fuentes). */
