@@ -79,7 +79,9 @@ static void ui_flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px_m
 {
     const int32_t w = lv_area_get_width(area);  // ancho logico
     const int32_t h = lv_area_get_height(area); // alto logico (<= UI_STRIP_H)
-    const uint32_t srcStride = lv_draw_buf_width_to_stride(w, LV_COLOR_FORMAT_RGB565);
+    // Ojo: lv_draw_buf_width_to_stride devuelve BYTES; el buffer se indexa
+    // en uint16_t, así que el stride en píxeles es bytes/2 (RGB565).
+    const uint32_t srcStride = lv_draw_buf_width_to_stride(w, LV_COLOR_FORMAT_RGB565) / 2;
     const uint16_t *src = (const uint16_t *)px_map;
     uint16_t *dst = (uint16_t *)uiRotBuf;
     int32_t px1, py1, px2, py2;
@@ -322,16 +324,22 @@ void ui_badge_set(lv_obj_t *badge, const char *text, bool ok)
 // Canvas de la rosa: 300x300 (radio 148 + margenes), centro en (150,150).
 // El buffer vive en PSRAM; se redrawea solo cuando rumbo/rumbo-cambio
 // cambian >= 0.2 grados (el HUD artesanal redibujaba todo a 4 Hz fijo).
+//
+// OJO: los buffers de canvas se rellenan con pixeles RGB565 CRUDOS
+// (uint16_t = valor hex 565 directo), NO con lv_color_t: en 9.6
+// lv_color_t es un struct de 3 bytes (b,g,r) y lv_canvas lo interpreta
+// como 16 bits (lv_color.h). C565() sigue siendo lo correcto para
+// estilos (lv_obj_set_style_*_color), que si consumen lv_color_t.
 #define ROSE_SIZE 300
 #define ROSE_C    150
-static lv_color_t *roseBuf = nullptr;
+static uint16_t *roseBuf = nullptr;
 static lv_obj_t *roseCanvas = nullptr;
 static lv_obj_t *wifiIconCanvas = nullptr;
-static lv_color_t *wifiIconBuf = nullptr;
+static uint16_t *wifiIconBuf = nullptr;
 #define WIFI_ICON_SIZE 44
 #define WIFI_ICON_C    22
 
-static inline void rose_px(int x, int y, lv_color_t c)
+static inline void rose_px(int x, int y, uint16_t c)
 {
     if ((uint32_t)x < ROSE_SIZE && (uint32_t)y < ROSE_SIZE) {
         roseBuf[y * ROSE_SIZE + x] = c;
@@ -339,7 +347,7 @@ static inline void rose_px(int x, int y, lv_color_t c)
 }
 
 // Primitivas portadas de hud.cpp (misma rasterización, mismo aspecto).
-static void rose_fill_rect(int x, int y, int w, int h, lv_color_t c)
+static void rose_fill_rect(int x, int y, int w, int h, uint16_t c)
 {
     for (int row = y; row < y + h; row++) {
         for (int col = x; col < x + w; col++) {
@@ -348,7 +356,7 @@ static void rose_fill_rect(int x, int y, int w, int h, lv_color_t c)
     }
 }
 
-static void rose_draw_line(int x0, int y0, int x1, int y1, lv_color_t c, int thickness)
+static void rose_draw_line(int x0, int y0, int x1, int y1, uint16_t c, int thickness)
 {
     int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
     int dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
@@ -364,7 +372,7 @@ static void rose_draw_line(int x0, int y0, int x1, int y1, lv_color_t c, int thi
 
 // Fase 19 de hud.cpp: pasos adaptativos (cuerda <= ~1 px) para que el arco
 // no deje huecos en radios grandes.
-static void rose_draw_circle(int cx, int cy, int r, lv_color_t c)
+static void rose_draw_circle(int cx, int cy, int r, uint16_t c)
 {
     int n = (int)(r * 6.5f);
     if (n < 64) n = 64;
@@ -379,37 +387,37 @@ static void rose_draw_circle(int cx, int cy, int r, lv_color_t c)
 static void rose_redraw(int hdg10, bool magValid, float brgDeg)
 {
     // Fondo = color de pantalla (el canvas se superpone al bg).
-    for (int32_t i = 0; i < ROSE_SIZE * ROSE_SIZE; i++) roseBuf[i] = C565(C_BG);
+    for (int32_t i = 0; i < ROSE_SIZE * ROSE_SIZE; i++) roseBuf[i] = C_BG;
 
-    rose_draw_circle(ROSE_C, ROSE_C, 148, C565(C_BORDER));
-    rose_draw_circle(ROSE_C, ROSE_C, 100, C565(C_ROSE_IN));
+    rose_draw_circle(ROSE_C, ROSE_C, 148, C_BORDER);
+    rose_draw_circle(ROSE_C, ROSE_C, 100, C_ROSE_IN);
 
     if (magValid) {
         float hdgRad = hdg10 * 0.1f * 3.1415926f / 180.0f;
         rose_draw_line(ROSE_C, ROSE_C,
                        ROSE_C + (int)(sinf(hdgRad) * 134),
                        ROSE_C - (int)(cosf(hdgRad) * 134),
-                       C565(C_CYAN), 4);
+                       C_CYAN, 4);
     }
     float brgRad = brgDeg * 3.1415926f / 180.0f;
     rose_draw_line(ROSE_C, ROSE_C,
                    ROSE_C + (int)(sinf(brgRad) * 140),
                    ROSE_C - (int)(cosf(brgRad) * 140),
-                   C565(C_AMBER), 4);
-    rose_fill_rect(ROSE_C - 5, ROSE_C - 5, 10, 10, C565(C_WHITE));
+                   C_AMBER, 4);
+    rose_fill_rect(ROSE_C - 5, ROSE_C - 5, 10, 10, C_WHITE);
 }
 
 // Icono wifi (port de draw_wifi_icon de hud.cpp): punto central + 3 arcos
 // + raya roja si no hay conexion.
 static void wifi_icon_redraw(bool connected, int rssi)
 {
-    lv_color_t activeCol = !connected ? C565(C_RED)
-                        : (rssi >= WIFI_RSSI_GOOD_DBM ? C565(C_GREEN) : C565(C_AMBER));
+    uint16_t activeCol = !connected ? C_RED
+                       : (rssi >= WIFI_RSSI_GOOD_DBM ? C_GREEN : C_AMBER);
     int bars = !connected ? 3 : (rssi >= WIFI_RSSI_GOOD_DBM ? 3 : 2);
     const int cx = WIFI_ICON_C, cy = WIFI_ICON_C;
 
     for (int32_t i = 0; i < WIFI_ICON_SIZE * WIFI_ICON_SIZE; i++) {
-        wifiIconBuf[i] = C565(C_BG);
+        wifiIconBuf[i] = C_BG;
     }
     // punto central 5x5
     for (int dy2 = 0; dy2 < 5; dy2++) {
@@ -423,7 +431,7 @@ static void wifi_icon_redraw(bool connected, int rssi)
 
     const int radii[3] = {7, 13, 19};
     for (int b = 0; b < 3; b++) {
-        lv_color_t col = (b < bars) ? activeCol : C565(C_BORDER);
+        uint16_t col = (b < bars) ? activeCol : C_BORDER;
         int r = radii[b];
         for (int a = -48; a <= 48; a += 3) {
             float rad = a * 3.1415926f / 180.0f;
@@ -449,7 +457,7 @@ static void wifi_icon_redraw(bool connected, int rssi)
                 for (int dx2 = 0; dx2 < 2; dx2++) {
                     if ((uint32_t)(x + dx2) < WIFI_ICON_SIZE &&
                         (uint32_t)(y + dy2) < WIFI_ICON_SIZE) {
-                        wifiIconBuf[(y + dy2) * WIFI_ICON_SIZE + (x + dx2)] = C565(C_RED);
+                        wifiIconBuf[(y + dy2) * WIFI_ICON_SIZE + (x + dx2)] = C_RED;
                     }
                 }
             }
@@ -531,8 +539,8 @@ static void build_hud_page(void)
     hud_badgeHome = ui_make_badge(scr, "HOME OK", 496, 8, 132, 34, true);
 
     // Icono wifi: canvas 44x44 centrado en (664,34)
-    wifiIconBuf = (lv_color_t *)heap_caps_malloc(WIFI_ICON_SIZE * WIFI_ICON_SIZE * sizeof(lv_color_t),
-                                                 MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    wifiIconBuf = (uint16_t *)heap_caps_malloc(WIFI_ICON_SIZE * WIFI_ICON_SIZE * sizeof(uint16_t),
+                                               MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     wifiIconCanvas = lv_canvas_create(scr);
     lv_canvas_set_buffer(wifiIconCanvas, wifiIconBuf, WIFI_ICON_SIZE, WIFI_ICON_SIZE,
                          LV_COLOR_FORMAT_RGB565);
@@ -544,8 +552,8 @@ static void build_hud_page(void)
     lv_obj_set_pos(hud_hzLabel, 694, 14);
 
     // Rosa de los vientos: canvas 300x300 centrado en (178,262) + letras
-    roseBuf = (lv_color_t *)heap_caps_malloc(ROSE_SIZE * ROSE_SIZE * sizeof(lv_color_t),
-                                             MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    roseBuf = (uint16_t *)heap_caps_malloc(ROSE_SIZE * ROSE_SIZE * sizeof(uint16_t),
+                                           MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     roseCanvas = lv_canvas_create(scr);
     lv_canvas_set_buffer(roseCanvas, roseBuf, ROSE_SIZE, ROSE_SIZE, LV_COLOR_FORMAT_RGB565);
     lv_obj_align(roseCanvas, LV_ALIGN_TOP_LEFT, 178 - ROSE_C, 262 - ROSE_C);
