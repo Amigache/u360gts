@@ -1,8 +1,8 @@
 // Paginas LVGL del tracker (port de las paginas de hud.cpp).
 //
 // Sub-commits de feat/ui-lvgl:
-//   C2: MENU + SETTINGS (CFG)   <- este fichero
-//   C3: DIAG + WIFI
+//   C2: MENU + SETTINGS (CFG)
+//   C3: DIAG + WIFI              <- este fichero
 //   C4: WIFI SCAN + WIFI PASS (teclado QWERTY)
 // Mientras una pagina no este portada, su build_* es vacio y ui_screens[]
 // queda a NULL: ui_goto_page() lo ignora (navegacion no-op, el boton solo
@@ -33,11 +33,14 @@
 
 #include "ui_internal.h"
 #include "wifi_manager.h"
+#include "touch/gt911_touch.h"
 
 extern "C" {
 #include "platform.h"
 #include "tracker/defines.h"
 #include "config/runtime_config.h"
+#include "drivers/bus_i2c.h"
+#include "drivers/pwm_output.h"
 
 // Puente con el nucleo tracker (hud_bridge.c): mismo bloque extern "C" que
 // usaba hud.cpp. Sobreviven a la eliminacion de hud.cpp (sub-commit C5).
@@ -47,7 +50,9 @@ void hud_start_cal_mag(void);
 void hud_start_cal_pan(void);
 bool hud_is_calibrating_mag(void);
 bool hud_is_calibrating_pan(void);
+bool hud_has_mag(void);
 int16_t hud_get_offset(void);
+void hud_set_offset(int16_t off);
 void hud_save_config(void);
 void hud_offset_step(int16_t delta);
 int16_t hud_get_effective_offset(void);
@@ -55,6 +60,11 @@ uint32_t hud_get_tlm_baud(void);
 uint32_t hud_cycle_tlm_baud(void);
 bool hud_feature_enabled(uint32_t mask);
 void hud_feature_toggle(uint32_t mask);
+
+// PWM de servos (escritos directos por los botones de test de DIAG, fiel a
+// render_diag_page; el tracker los escribe durante el tracking).
+extern uint16_t pwmPan;
+extern uint16_t pwmTilt;
 }
 
 // Lista de protocolos de telemetria (copia de protoList de hud.cpp).
@@ -434,8 +444,9 @@ static void cfg_back_cb(lv_event_t *e)
     ui_goto_page(PAGE_MENU);
 }
 
-// Crea un panel (fill_rect + draw_rect de hud.cpp: fondo PANEL, borde 2 px).
-static lv_obj_t *cfg_make_panel(lv_obj_t *parent, int x, int y, int w, int h)
+// Crea un panel (fill_rect + draw_rect de hud.cpp: fondo PANEL, borde 2 px,
+// esquinas rectas). La caja wifi de WIFI pagina añade radio 14 después.
+static lv_obj_t *make_panel(lv_obj_t *parent, int x, int y, int w, int h)
 {
     lv_obj_t *p = lv_obj_create(parent);
     lv_obj_set_size(p, w, h);
@@ -472,7 +483,7 @@ void ui_build_cfg_page(void)
     // Fila de offset: OFF - | panel OFF n / efec n | OFF +
     cfgOffMinus = ui_make_button(scr, "OFF -", 16, 56, 92, 76,
                                  C565(C_BORDER), cfg_off_m_cb, nullptr);
-    lv_obj_t *offPanel = cfg_make_panel(scr, 116, 56, 176, 76);
+    lv_obj_t *offPanel = make_panel(scr, 116, 56, 176, 76);
     cfgOffVal = lv_label_create(offPanel);
     lv_label_set_text(cfgOffVal, "OFF 0");
     lv_obj_set_style_text_color(cfgOffVal, C565(C_AMBER), LV_PART_MAIN);
@@ -509,7 +520,7 @@ void ui_build_cfg_page(void)
                                 C565(C_CYAN), cfg_flip_cb, nullptr);
 
     // Caja de estado wifi/udp ( texts en (420,228/266/304) -> relativos 12,18/56/94)
-    lv_obj_t *statusBox = cfg_make_panel(scr, 408, 210, 376, 150);
+    lv_obj_t *statusBox = make_panel(scr, 408, 210, 376, 150);
     cfgLblAp = lv_label_create(statusBox);
     lv_label_set_text(cfgLblAp, "AP: -");
     lv_obj_set_style_text_color(cfgLblAp, C565(C_CYAN), LV_PART_MAIN);
@@ -625,14 +636,444 @@ void ui_update_cfg_page(void)
 }
 
 // ---------------------------------------------------------------------------
-// Stubs de las paginas pendientes (C3/C4).
+// Pagina DIAG / SERVOS & PINS (port de render_diag_page de hud.cpp).
+// Geometria: panel JP1 {16,56,376,190}, OFFSET -5 {16,300,182,62},
+// OFFSET +5 {210,300,182,62}, PAN {408/537/666, 92, 118, 80}, TILT
+// {408/537/666, 220, 118, 80}, caja PWM {408,376,376,88}, BACK
+// {16,376,376,88}. Los botones de servo escriben pwmPan/pwmTilt y
+// disparan pwmWriteServo directamente (fiel a hud.cpp).
 // ---------------------------------------------------------------------------
 
-void ui_build_diag_page(void) { /* pendiente C3 */ }
-void ui_update_diag_page(void) { /* pendiente C3 */ }
+static lv_obj_t *diagLblMagI2c = nullptr;
+static lv_obj_t *diagLblTp = nullptr;
+static lv_obj_t *diagLblOffset = nullptr;
+static lv_obj_t *diagLblPwm = nullptr;
+static lv_obj_t *diagBtnOm = nullptr;
+static lv_obj_t *diagBtnOp = nullptr;
+static lv_obj_t *diagBtnP1 = nullptr;
+static lv_obj_t *diagBtnP2 = nullptr;
+static lv_obj_t *diagBtnP3 = nullptr;
+static lv_obj_t *diagBtnT1 = nullptr;
+static lv_obj_t *diagBtnT2 = nullptr;
+static lv_obj_t *diagBtnT3 = nullptr;
+static lv_obj_t *diagBtnBack = nullptr;
 
-void ui_build_wifi_page(void) { /* pendiente C3 */ }
-void ui_update_wifi_page(void) { /* pendiente C3 */ }
+static void diag_om_cb(lv_event_t *e)
+{
+    (void)e;
+    hud_set_offset((hud_get_offset() - 5 + 360) % 360);
+    ui_flash_button(diagBtnOm, C565(C_BORDER), false); // trigger_flash(21): tap
+}
+
+static void diag_op_cb(lv_event_t *e)
+{
+    (void)e;
+    hud_set_offset((hud_get_offset() + 5) % 360);
+    ui_flash_button(diagBtnOp, C565(C_BORDER), false); // trigger_flash(22): tap
+}
+
+static void diag_back_cb(lv_event_t *e)
+{
+    (void)e;
+    ui_flash_button(diagBtnBack, C565(C_BORDER), false); // trigger_flash(29): tap
+    ui_goto_page(PAGE_MENU);
+}
+
+// Botones de test de servo: mismo pwmPan/pwmTilt + pwmWriteServo que hud.cpp.
+// Los 6 son estaticos (label y acento fijos); un solo cb parametrizado por
+// user_data no aplica aqui (ui_make_button registra el cb en la creacion),
+// asi que cada boton lleva su propio cb.
+static void diag_p1_cb(lv_event_t *e)
+{
+    (void)e;
+    pwmPan = 1200;
+    pwmWriteServo(0, 1200);
+    ui_flash_button(diagBtnP1, C565(C_CYAN), false); // trigger_flash(23): tap
+}
+
+static void diag_p2_cb(lv_event_t *e)
+{
+    (void)e;
+    pwmPan = 1500;
+    pwmWriteServo(0, 1500);
+    ui_flash_button(diagBtnP2, C565(C_CYAN), false); // 24: tap
+}
+
+static void diag_p3_cb(lv_event_t *e)
+{
+    (void)e;
+    pwmPan = 1800;
+    pwmWriteServo(0, 1800);
+    ui_flash_button(diagBtnP3, C565(C_CYAN), false); // 25: tap
+}
+
+static void diag_t1_cb(lv_event_t *e)
+{
+    (void)e;
+    pwmTilt = 1000;
+    pwmWriteServo(1, 1000);
+    ui_flash_button(diagBtnT1, C565(C_GREEN), false); // 26: tap
+}
+
+static void diag_t2_cb(lv_event_t *e)
+{
+    (void)e;
+    pwmTilt = 1500;
+    pwmWriteServo(1, 1500);
+    ui_flash_button(diagBtnT2, C565(C_GREEN), false); // 27: tap
+}
+
+static void diag_t3_cb(lv_event_t *e)
+{
+    (void)e;
+    pwmTilt = 2000;
+    pwmWriteServo(1, 2000);
+    ui_flash_button(diagBtnT3, C565(C_GREEN), false); // 28: tap
+}
+
+void ui_build_diag_page(void)
+{
+    lv_obj_t *scr = lv_obj_create(nullptr);
+    ui_style_screen(scr);
+    ui_screens[PAGE_DIAG] = scr;
+
+    // Titulo (scale 3 -> Montserrat 20)
+    lv_obj_t *title = lv_label_create(scr);
+    lv_label_set_text(title, "DIAG / SERVOS & PINS");
+    lv_obj_set_style_text_color(title, C565(C_WHITE), LV_PART_MAIN);
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_pos(title, 16, 14);
+
+    // Panel JP1: pinout (estatico, macros de target.h via platform.h) +
+    // salud MAG/I2C + salud de la via tactil (dinamicos).
+    lv_obj_t *jp1 = make_panel(scr, 16, 56, 376, 190);
+
+    lv_obj_t *l;
+    l = lv_label_create(jp1);
+    lv_label_set_text(l, "JP1 PINS (3.3V ONLY):");
+    lv_obj_set_style_text_color(l, C565(C_CYAN), LV_PART_MAIN);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(l, 12, 14); // (28,70) absolutos
+
+    char pinsBuf[48];
+    snprintf(pinsBuf, sizeof(pinsBuf), "PAN:%d  TILT:%d  BEEP:%d",
+             SERVO_PAN_GPIO_PIN, SERVO_TILT_GPIO_PIN, BEEP_GPIO_PIN);
+    l = lv_label_create(jp1);
+    lv_label_set_text(l, pinsBuf);
+    lv_obj_set_style_text_color(l, C565(C_WHITE), LV_PART_MAIN);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(l, 12, 44); // (28,100)
+
+    snprintf(pinsBuf, sizeof(pinsBuf), "MAG I2C: %d/%d   LED:%d",
+             I2C_EXT_SDA_PIN, I2C_EXT_SCL_PIN, LED0_GPIO_PIN);
+    l = lv_label_create(jp1);
+    lv_label_set_text(l, pinsBuf);
+    lv_obj_set_style_text_color(l, C565(C_WHITE), LV_PART_MAIN);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(l, 12, 74); // (28,130)
+
+    snprintf(pinsBuf, sizeof(pinsBuf), "TLM UART:%d/%d   GPS:%d/%d",
+             UART1_TX_PIN, UART1_RX_PIN, UART2_TX_PIN, UART2_RX_PIN);
+    l = lv_label_create(jp1);
+    lv_label_set_text(l, pinsBuf);
+    lv_obj_set_style_text_color(l, C565(C_WHITE), LV_PART_MAIN);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(l, 12, 104); // (28,160)
+
+    diagLblMagI2c = lv_label_create(jp1);
+    lv_label_set_text(diagLblMagI2c, "MAG:--  I2C ERR:--");
+    lv_obj_set_style_text_color(diagLblMagI2c, C565(C_AMBER), LV_PART_MAIN);
+    lv_obj_set_style_text_font(diagLblMagI2c, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(diagLblMagI2c, 12, 142); // (28,198)
+
+    diagLblTp = lv_label_create(jp1);
+    lv_label_set_text(diagLblTp, "TP: ERR:-- REC:--");
+    lv_obj_set_style_text_color(diagLblTp, C565(C_GREEN), LV_PART_MAIN);
+    lv_obj_set_style_text_font(diagLblTp, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(diagLblTp, 12, 170); // (28,226)
+
+    // Offset (scale 3 -> 20), fuera del panel (y=262 > 56+190)
+    diagLblOffset = lv_label_create(scr);
+    lv_label_set_text(diagLblOffset, "OFFSET: -- DEG");
+    lv_obj_set_style_text_color(diagLblOffset, C565(C_WHITE), LV_PART_MAIN);
+    lv_obj_set_style_text_font(diagLblOffset, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_pos(diagLblOffset, 20, 262);
+
+    // Botones de offset y vuelta
+    diagBtnOm = ui_make_button(scr, "OFFSET -5", 16, 300, 182, 62,
+                               C565(C_BORDER), diag_om_cb, nullptr);
+    diagBtnOp = ui_make_button(scr, "OFFSET +5", 210, 300, 182, 62,
+                               C565(C_BORDER), diag_op_cb, nullptr);
+    diagBtnBack = ui_make_button(scr, "< BACK TO MENU", 16, 376, 376, 88,
+                                 C565(C_BORDER), diag_back_cb, nullptr);
+
+    // Columna derecha: test PAN, test TILT, PWM en vivo
+    lv_obj_t *secPan = lv_label_create(scr);
+    lv_label_set_text(secPan, "PAN SERVO TEST");
+    lv_obj_set_style_text_color(secPan, C565(C_CYAN), LV_PART_MAIN);
+    lv_obj_set_style_text_font(secPan, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(secPan, 408, 62);
+
+    diagBtnP1 = ui_make_button(scr, "1200", 408, 92, 118, 80,
+                               C565(C_CYAN), diag_p1_cb, nullptr);
+    diagBtnP2 = ui_make_button(scr, "1500", 537, 92, 118, 80,
+                               C565(C_CYAN), diag_p2_cb, nullptr);
+    diagBtnP3 = ui_make_button(scr, "1800", 666, 92, 118, 80,
+                               C565(C_CYAN), diag_p3_cb, nullptr);
+
+    lv_obj_t *secTilt = lv_label_create(scr);
+    lv_label_set_text(secTilt, "TILT SERVO TEST");
+    lv_obj_set_style_text_color(secTilt, C565(C_GREEN), LV_PART_MAIN);
+    lv_obj_set_style_text_font(secTilt, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(secTilt, 408, 190);
+
+    diagBtnT1 = ui_make_button(scr, "1000", 408, 220, 118, 80,
+                               C565(C_GREEN), diag_t1_cb, nullptr);
+    diagBtnT2 = ui_make_button(scr, "1500", 537, 220, 118, 80,
+                               C565(C_GREEN), diag_t2_cb, nullptr);
+    diagBtnT3 = ui_make_button(scr, "2000", 666, 220, 118, 80,
+                               C565(C_GREEN), diag_t3_cb, nullptr);
+
+    // Caja de PWM en vivo (el tracker escribe pwmPan/pwmTilt durante el
+    // tracking; el timer la refresca solo cuando cambian).
+    lv_obj_t *pwmBox = make_panel(scr, 408, 376, 376, 88);
+    diagLblPwm = lv_label_create(pwmBox);
+    lv_label_set_text(diagLblPwm, "PAN:--  TILT:--");
+    lv_obj_set_style_text_color(diagLblPwm, C565(C_WHITE), LV_PART_MAIN);
+    lv_obj_set_style_text_font(diagLblPwm, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(diagLblPwm, 16, 34); // (424,410) absolutos
+}
+
+void ui_update_diag_page(void)
+{
+    if (ui_current_page != PAGE_DIAG) return;
+
+    // PWM en vivo
+    static uint16_t lastPan = 0xFFFF, lastTilt = 0xFFFF;
+    if (pwmPan != lastPan || pwmTilt != lastTilt) {
+        lastPan = pwmPan;
+        lastTilt = pwmTilt;
+        char buf[40];
+        snprintf(buf, sizeof(buf), "PAN:%u  TILT:%u", (unsigned)pwmPan, (unsigned)pwmTilt);
+        lv_label_set_text(diagLblPwm, buf);
+    }
+
+    // Offset
+    static int16_t lastOff = -9999;
+    int16_t off = hud_get_offset();
+    if (off != lastOff) {
+        lastOff = off;
+        char buf[32];
+        snprintf(buf, sizeof(buf), "OFFSET: %d DEG", (int)off);
+        lv_label_set_text(diagLblOffset, buf);
+    }
+
+    // MAG + contador de errores I2C del bus externo
+    static bool lastMag = false;
+    static uint16_t lastI2cErr = 0xFFFF;
+    bool mag = hud_has_mag();
+    uint16_t i2cErr = i2cGetErrorCounter();
+    if (mag != lastMag || i2cErr != lastI2cErr) {
+        lastMag = mag;
+        lastI2cErr = i2cErr;
+        char buf[48];
+        snprintf(buf, sizeof(buf), "MAG:%s  I2C ERR:%u", mag ? "OK" : "NO",
+                 (unsigned)i2cErr);
+        lv_label_set_text(diagLblMagI2c, buf);
+        lv_obj_set_style_text_color(diagLblMagI2c, mag ? C565(C_GREEN) : C565(C_AMBER),
+                                    LV_PART_MAIN);
+    }
+
+    // Salud de la via tactil (GT911): ERR = errores I2C totales, REC =
+    // recuperaciones exitosas (Fase 17 de hud.cpp).
+    static uint32_t lastTpErr = 0xFFFFFFFF, lastTpRec = 0xFFFFFFFF;
+    uint32_t tpErr = gt911TouchGetTotalErrors();
+    uint32_t tpRec = gt911TouchGetRecoveries();
+    if (tpErr != lastTpErr || tpRec != lastTpRec) {
+        lastTpErr = tpErr;
+        lastTpRec = tpRec;
+        char buf[40];
+        snprintf(buf, sizeof(buf), "TP: ERR:%lu REC:%lu",
+                 (unsigned long)tpErr, (unsigned long)tpRec);
+        lv_label_set_text(diagLblTp, buf);
+        lv_obj_set_style_text_color(diagLblTp,
+                                    (tpErr || tpRec) ? C565(C_AMBER) : C565(C_GREEN),
+                                    LV_PART_MAIN);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Pagina WIFI / TELEMETRY LINK (port de render_wifi_page de hud.cpp).
+// Geometria: caja de estado {16,56,404,300} (radio 14), ELRS {436,56,348,66},
+// MLRS {436,134,348,66}, SCAN {436,212,348,66}, RECONN {436,290,348,66},
+// BACK {16,376,768,88}. Los acentos de los 3 primeros dependen del
+// objetivo (wt == ELRS/MLRS -> cian; SCAN: wt == CUSTOM -> verde).
+// ---------------------------------------------------------------------------
+
+static lv_obj_t *wifiBox = nullptr;
+static lv_obj_t *wifiLblEstado = nullptr;
+static lv_obj_t *wifiLblModo = nullptr;
+static lv_obj_t *wifiLblSsid = nullptr;
+static lv_obj_t *wifiLblIp = nullptr;
+static lv_obj_t *wifiLblRssi = nullptr;
+static lv_obj_t *wifiLblUdp = nullptr;
+static lv_obj_t *wifiBtnElrs = nullptr;
+static lv_obj_t *wifiBtnMlrs = nullptr;
+static lv_obj_t *wifiBtnScan = nullptr;
+static lv_obj_t *wifiBtnReconn = nullptr;
+static lv_obj_t *wifiBtnBack = nullptr;
+
+static void wifi_elrs_cb(lv_event_t *e)
+{
+    (void)e;
+    // set_target primero y flash con el acento resultante (cian), como el
+    // dibujo de hud.cpp (resuelve el acento despues de la accion).
+    wifi_mgr_set_target(WIFI_TARGET_ELRS);
+    ui_flash_button(wifiBtnElrs, C565(C_CYAN), false); // trigger_flash(31): tap
+}
+
+static void wifi_mlrs_cb(lv_event_t *e)
+{
+    (void)e;
+    wifi_mgr_set_target(WIFI_TARGET_MLRS);
+    ui_flash_button(wifiBtnMlrs, C565(C_CYAN), false); // 32: tap
+}
+
+static void wifi_scan_cb(lv_event_t *e)
+{
+    (void)e;
+    wifi_mgr_start_scan();
+    ui_flash_button(wifiBtnScan,
+                    wifi_mgr_get_target() == WIFI_TARGET_CUSTOM
+                        ? C565(C_GREEN) : C565(C_CYAN),
+                    false); // 35: tap
+    ui_goto_page(PAGE_WIFI_SCAN); // C4: no-op hasta portar
+}
+
+static void wifi_reconn_cb(lv_event_t *e)
+{
+    (void)e;
+    wifi_mgr_reconnect();
+    ui_flash_button(wifiBtnReconn, C565(C_AMBER), false); // 33: tap
+}
+
+static void wifi_back_cb(lv_event_t *e)
+{
+    (void)e;
+    ui_flash_button(wifiBtnBack, C565(C_BORDER), false); // 34: tap
+    ui_goto_page(PAGE_MENU);
+}
+
+void ui_build_wifi_page(void)
+{
+    lv_obj_t *scr = lv_obj_create(nullptr);
+    ui_style_screen(scr);
+    ui_screens[PAGE_WIFI] = scr;
+
+    // Titulo
+    lv_obj_t *title = lv_label_create(scr);
+    lv_label_set_text(title, "WIFI / TELEMETRY LINK");
+    lv_obj_set_style_text_color(title, C565(C_WHITE), LV_PART_MAIN);
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_pos(title, 16, 14);
+
+    // Caja de estado (draw_round_border radio 14; borde verde/ambar por
+    // conexion - lo fija el timer).
+    wifiBox = make_panel(scr, 16, 56, 404, 300);
+    lv_obj_set_style_radius(wifiBox, 14, LV_PART_MAIN);
+    lv_obj_set_style_border_color(wifiBox, C565(C_AMBER), LV_PART_MAIN);
+
+    const struct { const char *txt; lv_color_t col; int y; } lines[] = {
+        { "ESTADO: BUSCANDO...",        C565(C_AMBER), 20  },
+        { "MODO:   WIFI CUSTOM",        C565(C_CYAN),  62  },
+        { "SSID: ",                     C565(C_WHITE), 104 },
+        { "IP:     ",                   C565(C_WHITE), 146 },
+        { "RSSI:   ",                   C565(C_WHITE), 188 },
+        { "UDP RX: 0 (5005/14550)",     C565(C_GRAY),  230 },
+    };
+    lv_obj_t **lbls[] = { &wifiLblEstado, &wifiLblModo, &wifiLblSsid,
+                          &wifiLblIp, &wifiLblRssi, &wifiLblUdp };
+    for (int i = 0; i < 6; i++) {
+        *lbls[i] = lv_label_create(wifiBox);
+        lv_label_set_text(*lbls[i], lines[i].txt);
+        lv_obj_set_style_text_color(*lbls[i], lines[i].col, LV_PART_MAIN);
+        lv_obj_set_style_text_font(*lbls[i], &lv_font_montserrat_16, LV_PART_MAIN);
+        lv_obj_set_pos(*lbls[i], 12, lines[i].y); // x=28 absolutos
+    }
+
+    wifiBtnElrs = ui_make_button(scr, "USAR ELRS BACKPACK", 436, 56, 348, 66,
+                                 C565(C_BORDER), wifi_elrs_cb, nullptr);
+    wifiBtnMlrs = ui_make_button(scr, "USAR MLRS AP UDP", 436, 134, 348, 66,
+                                 C565(C_BORDER), wifi_mlrs_cb, nullptr);
+    wifiBtnScan = ui_make_button(scr, "ESCANEAR WIFIS", 436, 212, 348, 66,
+                                 C565(C_CYAN), wifi_scan_cb, nullptr);
+    wifiBtnReconn = ui_make_button(scr, "RECONECTAR WIFI", 436, 290, 348, 66,
+                                   C565(C_AMBER), wifi_reconn_cb, nullptr);
+    wifiBtnBack = ui_make_button(scr, "< BACK TO MENU", 16, 376, 768, 88,
+                                 C565(C_BORDER), wifi_back_cb, nullptr);
+}
+
+void ui_update_wifi_page(void)
+{
+    if (ui_current_page != PAGE_WIFI) return;
+
+    bool conn = wifi_mgr_is_connected();
+    wifi_target_t wt = wifi_mgr_get_target();
+    char line[64];
+
+    // Caja + ESTADO: color por conexion (borde de la caja y texto).
+    static int lastConn = -1;
+    if ((int)conn != lastConn) {
+        lastConn = conn;
+        lv_obj_set_style_border_color(wifiBox, conn ? C565(C_GREEN) : C565(C_AMBER),
+                                      LV_PART_MAIN);
+        snprintf(line, sizeof(line), "ESTADO: %s", conn ? "CONECTADO" : "BUSCANDO...");
+        lv_label_set_text(wifiLblEstado, line);
+        lv_obj_set_style_text_color(wifiLblEstado, conn ? C565(C_GREEN) : C565(C_AMBER),
+                                    LV_PART_MAIN);
+    }
+
+    // MODO + acentos de los 3 botones de objetivo.
+    static int lastWt = -1;
+    if ((int)wt != lastWt) {
+        lastWt = wt;
+        const char *modeStr = (wt == WIFI_TARGET_ELRS) ? "ELRS BACKPACK"
+                            : (wt == WIFI_TARGET_MLRS) ? "MLRS AP UDP"
+                                                       : "WIFI CUSTOM";
+        snprintf(line, sizeof(line), "MODO:   %s", modeStr);
+        lv_label_set_text(wifiLblModo, line);
+        ui_button_set_accent(wifiBtnElrs,
+                             wt == WIFI_TARGET_ELRS ? C565(C_CYAN) : C565(C_BORDER));
+        ui_button_set_accent(wifiBtnMlrs,
+                             wt == WIFI_TARGET_MLRS ? C565(C_CYAN) : C565(C_BORDER));
+        ui_button_set_accent(wifiBtnScan,
+                             wt == WIFI_TARGET_CUSTOM ? C565(C_GREEN) : C565(C_CYAN));
+    }
+
+    // SSID objetivo / IP / RSSI (gate por cambio de texto).
+    snprintf(line, sizeof(line), "SSID: %.24s", wifi_mgr_get_target_ssid());
+    ui_label_set_if_changed(wifiLblSsid, line);
+    char ipBuf[24];
+    wifi_mgr_get_ip(ipBuf, sizeof(ipBuf));
+    snprintf(line, sizeof(line), "IP:     %s", ipBuf);
+    ui_label_set_if_changed(wifiLblIp, line);
+    snprintf(line, sizeof(line), "RSSI:   %d dBm", wifi_mgr_get_rssi());
+    ui_label_set_if_changed(wifiLblRssi, line);
+
+    // UDP RX (el contador sube con cada paquete recibido).
+    static uint32_t lastUdp = 0xFFFFFFFF;
+    uint32_t udpPkt = wifi_mgr_get_udp_packets();
+    if (udpPkt != lastUdp) {
+        lastUdp = udpPkt;
+        snprintf(line, sizeof(line), "UDP RX: %lu (%u/%u)", (unsigned long)udpPkt,
+                 (unsigned)UDP_PORT_ELRS, (unsigned)UDP_PORT_MLRS);
+        lv_label_set_text(wifiLblUdp, line);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Stubs de las paginas pendientes (C4).
+// ---------------------------------------------------------------------------
 
 void ui_build_scan_page(void) { /* pendiente C4 */ }
 void ui_update_scan_page(void) { /* pendiente C4 */ }

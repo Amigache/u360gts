@@ -750,6 +750,8 @@ void ui_lvgl_init(st7701_lcd *lcd, gt911_touch *touch)
     // lv_timer_t* como argumento.
     lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_menu_page(); }, 250, nullptr);
     lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_cfg_page(); }, 250, nullptr);
+    lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_diag_page(); }, 250, nullptr);
+    lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_wifi_page(); }, 250, nullptr);
 
     Serial.printf("[ui] UI LVGL init OK: logico %dx%d rot90, buffer %lu B, partial\n",
                   LCD_V_RES, LCD_H_RES, (unsigned long)bufSize);
