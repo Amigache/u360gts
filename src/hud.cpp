@@ -89,6 +89,15 @@ static bool wasTouched = false;
 static char statusBanner[40] = "READY";
 static uint32_t bannerUntilMs = 0;
 
+// Fase 15 (P3-30): umbral del long-press de SET HOME - debe coincidir con
+// el del núcleo (tracker/main.c updateSetHomeButton: al soltar con
+// >2000 ms mantenido dispara RESET HOME). El feedback de UI se dibuja en
+// render_hud_page; el cruce del umbral fuerza un repintado inmediato.
+#define HOME_RESET_HOLD_MS 2000
+static uint32_t homeHoldStartMs = 0;
+static bool homeHoldActive = false;
+static bool homeLongPrev = false;
+
 typedef struct {
     uint16_t flag;
     const char *name;
@@ -458,8 +467,9 @@ static void render_hud_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     bool homePressed = btn_pressed(&BTN_HOME, touched, tx, ty);
     bool menuPressed = btn_pressed(&BTN_MENU, touched, tx, ty);
 
-    esp32_virtual_home_btn = homePressed ? 1 : 0;
-    esp32_virtual_menu_btn = 0;
+    // Fase 15 (P3-30): los writes de esp32_virtual_home_btn/menu_btn se
+    // movieron a hud_update (mismo ciclo del polling, sin depender del
+    // repintado).
 
     if (tap && homePressed) {
         trigger_flash(1);
@@ -525,14 +535,19 @@ static void render_hud_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     snprintf(buf, sizeof(buf), "%u/%u", (unsigned)pwmPan, (unsigned)pwmTilt);
     draw_card(576, 260, 208, 92, "PWM PAN/TILT", buf, C_GRAY);
 
-    btn_draw(&BTN_HOME, "SET HOME", C_BORDER, homePressed);
+    // Fase 15 (P3-30): al cruzar los 2 s de mantenido, el botón muestra
+    // que soltarlo dispara el RESET HOME del núcleo.
+    if (homeHoldActive && (int32_t)(millis() - homeHoldStartMs) > HOME_RESET_HOLD_MS) {
+        btn_draw(&BTN_HOME, "RESET HOME!", C_RED, homePressed);
+    } else {
+        btn_draw(&BTN_HOME, "SET HOME", C_BORDER, homePressed);
+    }
     btn_draw(&BTN_MENU, "MENU/CAL", C_BORDER, menuPressed);
 }
 
 static void render_menu_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
 {
-    esp32_virtual_home_btn = 0;
-    esp32_virtual_menu_btn = 0;
+    // Fase 15 (P3-30): los writes de botones virtuales viven en hud_update.
 
     draw_text(16, 14, "MENU / CALIBRATION", C_WHITE, 3);
 
@@ -639,8 +654,7 @@ static void toggle_draw(const hud_btn_t *b, const char *name, bool on, bool pres
 
 static void render_cfg_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
 {
-    esp32_virtual_home_btn = 0;
-    esp32_virtual_menu_btn = 0;
+    // Fase 15 (P3-30): los writes de botones virtuales viven en hud_update.
 
     draw_text(16, 14, "SETTINGS", C_WHITE, 3);
     if ((int32_t)(millis() - bannerUntilMs) < 0) {
@@ -867,7 +881,35 @@ void hud_update(st7701_lcd *lcd, gt911_touch *touch)
     wasTouched = touched;
 
     uint32_t now = millis();
-    if (!tap && !release && (now - lastDrawMs < 250)) {
+
+    // Fase 15 (P3-30): el estado del botón virtual de HOME se escribe en
+    // el mismo ciclo del polling de táctil. Antes vivía en render_hud_page
+    // (y a 0 en las demás páginas), de modo que dependía del throttle de
+    // repintado (250 ms) y de la latencia del blit rotado. El núcleo lo
+    // consume vía platform.h (GPIO_ReadInputDataBit, active-low). Solo se
+    // asesta en la página HUD; el botón virtual de menú nunca se asestaba
+    // (todos sus writes eran 0) y se elimina.
+    if (currentPage == PAGE_HUD) {
+        esp32_virtual_home_btn = (touched && hit(tx, ty, BTN_HOME.x, BTN_HOME.y, BTN_HOME.w, BTN_HOME.h)) ? 1 : 0;
+    } else {
+        esp32_virtual_home_btn = 0;
+    }
+
+    // Long-press de SET HOME (>2 s): tracking para el feedback de UI.
+    bool homeDown = (esp32_virtual_home_btn == 1);
+    if (homeDown) {
+        if (!homeHoldActive) {
+            homeHoldActive = true;
+            homeHoldStartMs = now;
+        }
+    } else {
+        homeHoldActive = false;
+    }
+    bool homeLong = homeHoldActive && ((int32_t)(now - homeHoldStartMs) > HOME_RESET_HOLD_MS);
+    bool forceDraw = homeLong && !homeLongPrev; // cruce del umbral
+    homeLongPrev = homeLong;
+
+    if (!tap && !release && !forceDraw && (now - lastDrawMs < 250)) {
         return;
     }
     lastDrawMs = now;
