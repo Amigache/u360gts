@@ -110,6 +110,7 @@ void calcTilt(void);
 void getError(void);
 void calculatePID();
 void blinkLeds(uint8_t numblinks);
+static void updateLedBlinks(void);
 int getHeading(void);
 //void calibrate_compass(void);
 void servo_tilt_update();
@@ -448,6 +449,9 @@ void tracker_loop(void)
 {
 
 	static uint32_t loopTime;
+	// Fase 6: parpadeo de LED no bloqueante (ver blinkLeds/updateLedBlinks).
+	updateLedBlinks();
+
 	currentTime = micros();
 	if (masterConfig.looptime == 0 || (int32_t)(currentTime - loopTime) >= 0) {
 		loopTime = currentTime + masterConfig.looptime;
@@ -683,16 +687,43 @@ void serialPrintln(void){
   serialPrint(trackerSerial, "\n");
 }
 
-void blinkLeds(uint8_t numblinks){
+// Fase 6 del plan de refactorizacion: blinkLeds ya no bloquea con delay().
+// Maquina de estados con millis() procesada desde tracker_loop
+// (updateLedBlinks). El unico llamador (tracker_setup) no depende de que
+// el parpadeo termine. LED0 es real (GPIO 52); LED1 no esta definido en
+// este target (sus macros son no-op).
+static uint16_t ledBlinkHalfCyclesLeft = 0; // cada parpadeo = medio ciclo encendido + medio apagado
+static uint32_t ledBlinkNextToggleMs = 0;
+static bool ledBlinkLit = false;
 
-	for(int i=0;i<numblinks;i++) {
-		  LED0_ON;
-		  LED1_ON;
-		  delay(250);
-		  LED0_OFF;
-		  LED1_OFF;
-		  delay(250);
-	  }
+void blinkLeds(uint8_t numblinks){
+	if (numblinks == 0) {
+		return;
+	}
+	ledBlinkHalfCyclesLeft = (uint16_t)(numblinks * 2);
+	ledBlinkLit = true;
+	LED0_ON;
+	LED1_ON;
+	ledBlinkNextToggleMs = millis() + 250;
+}
+
+static void updateLedBlinks(void){
+	if (ledBlinkHalfCyclesLeft == 0) {
+		return;
+	}
+	if ((int32_t)(millis() - ledBlinkNextToggleMs) < 0) {
+		return;
+	}
+	ledBlinkNextToggleMs = millis() + 250;
+	if (ledBlinkLit) {
+		LED0_OFF;
+		LED1_OFF;
+	} else {
+		LED0_ON;
+		LED1_ON;
+	}
+	ledBlinkLit = !ledBlinkLit;
+	ledBlinkHalfCyclesLeft--;
 }
 
 
