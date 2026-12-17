@@ -17,9 +17,7 @@
 #include "esp_lcd_st7701.h"
 #include "st7701_lcd.h"
 #include "pins_config.h" // Fase 7: LCD_RST / LCD_LED (fuente única de verdad)
-
-#define LCD_H_RES 480
-#define LCD_V_RES 800
+                         // Fase 14 (P2-18): LCD_H_RES/LCD_V_RES también viven aquí
 
 #define MIPI_DPI_PX_FORMAT (LCD_COLOR_FMT_RGB565)
 #define LCD_BIT_PER_PIXEL (16)
@@ -145,14 +143,15 @@ void st7701_lcd::draw16bitbergbbitmap(uint16_t x, uint16_t y, uint16_t w, uint16
 
 void st7701_lcd::fillScreen(uint16_t color)
 {
-    // Llenar en bloques de 40 filas (480x40 = 19,200 píxeles = 38,400 bytes)
-    uint16_t *color_data = (uint16_t *)heap_caps_malloc(480 * 40 * 2, MALLOC_CAP_INTERNAL);
+    // Llenar en bloques de 40 filas (Fase 14, P2-18: resolución de
+    // pins_config.h; 480x40 = 19,200 píxeles = 38,400 bytes)
+    uint16_t *color_data = (uint16_t *)heap_caps_malloc(LCD_H_RES * 40 * 2, MALLOC_CAP_INTERNAL);
     if (color_data) {
-        for (int i = 0; i < 480 * 40; i++) {
+        for (int i = 0; i < LCD_H_RES * 40; i++) {
             color_data[i] = color;
         }
-        for (int block = 0; block < 20; block++) { // 20 bloques * 40 filas = 800 filas
-            lcd_draw_bitmap(0, block * 40, 480, block * 40 + 40, color_data);
+        for (int block = 0; block < LCD_V_RES / 40; block++) { // LCD_V_RES/40 bloques * 40 filas = pantalla completa
+            lcd_draw_bitmap(0, block * 40, LCD_H_RES, block * 40 + 40, color_data);
         }
         free(color_data);
     }

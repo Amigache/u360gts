@@ -4,8 +4,8 @@
 #include "nvs_flash.h"
 #include "nvs.h"
 #include "esp_err.h"
+#include "eeprom_nvs.h" // Fase 14 (P2-18): U360GTS_EEPROM_SIZE, compartido con config.c
 
-#define U360GTS_EEPROM_SIZE 0x1000
 uint8_t esp32_eeprom_buf[U360GTS_EEPROM_SIZE];
 
 static bool nvs_inited = false;

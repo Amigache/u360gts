@@ -20,6 +20,10 @@
 #include <string.h>
 
 #include "platform.h"
+// Fase 14 (P2-18): U360GTS_EEPROM_SIZE compartido con el backend NVS
+// (src/drivers_esp32p4/eeprom_nvs_esp32p4.c); antes el extern de abajo
+// repetia el literal 0x1000.
+#include "eeprom_nvs.h"
 
 #include "build_config.h"
 
@@ -82,7 +86,7 @@ void useRcControlsConfig(modeActivationCondition_t *modeActivationConditions, es
 #define FLASH_PAGE_SIZE 2048
 #define FLASH_PAGE_COUNT 128
 #define FLASH_TO_RESERVE_FOR_CONFIG 0x1000
-extern uint8_t esp32_eeprom_buf[0x1000];
+extern uint8_t esp32_eeprom_buf[U360GTS_EEPROM_SIZE];
 extern void esp32_nvs_load(void);
 extern bool esp32_nvs_save(void);
 #define CONFIG_START_FLASH_ADDRESS ((uintptr_t)esp32_eeprom_buf)

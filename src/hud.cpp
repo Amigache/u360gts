@@ -5,6 +5,7 @@
 #include "hud.h"
 #include "wifi_manager.h"
 #include "audio_ui.h"
+#include "pins_config.h" // Fase 14 (P2-18): resolución LCD, fuente única de verdad
 
 extern "C" {
 #include "platform.h"
@@ -44,11 +45,11 @@ extern uint8_t telemetry_frequency;
 extern int getHeading(void);
 }
 
-// Logical landscape canvas (800x480) rotated to native ST7701 MIPI-DSI panel (480x800)
-#define LCD_NAT_W 480
-#define LCD_NAT_H 800
-#define HUD_W 800
-#define HUD_H 480
+// Logical landscape canvas (800x480) rotated to native ST7701 MIPI-DSI panel (480x800).
+// Fase 14 (P2-18): la resolución vive en pins_config.h (LCD_H_RES/LCD_V_RES);
+// el lienzo lógico es el panel rotado 90°, de ahí HUD_W/HUD_H invertidos.
+#define HUD_W LCD_V_RES
+#define HUD_H LCD_H_RES
 
 // RGB565 colors
 #define C_BG      0x0841
@@ -62,6 +63,8 @@ extern int getHeading(void);
 #define C_AMBER   0xFD20
 #define C_BTN     0x2124
 #define C_BTN_ON  0x041F
+// Umbral RSSI del icono Wi-Fi (Fase 14, P2-18): por encima, verde.
+#define WIFI_RSSI_GOOD_DBM (-75)
 
 static uint16_t *fb = nullptr;     // Logical 800x480 landscape buffer
 static uint16_t *fbOut = nullptr;  // Native 480x800 rotated buffer for MIPI-DSI
@@ -197,8 +200,8 @@ static void draw_char(int x, int y, char ch, uint16_t c, int scale)
 
 static void draw_wifi_icon(int cx, int cy, bool connected, int rssi)
 {
-    uint16_t activeCol = !connected ? C_RED : (rssi >= -75 ? C_GREEN : C_AMBER);
-    int bars = !connected ? 3 : (rssi >= -75 ? 3 : 2);
+    uint16_t activeCol = !connected ? C_RED : (rssi >= WIFI_RSSI_GOOD_DBM ? C_GREEN : C_AMBER);
+    int bars = !connected ? 3 : (rssi >= WIFI_RSSI_GOOD_DBM ? 3 : 2);
 
     // Center dot
     fill_rect(cx - 2, cy - 2, 5, 5, activeCol);
@@ -337,9 +340,9 @@ void hud_init(st7701_lcd *lcd)
         }
     }
     if (!fbOut) {
-        fbOut = (uint16_t *)heap_caps_malloc(LCD_NAT_W * LCD_NAT_H * sizeof(uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        fbOut = (uint16_t *)heap_caps_malloc(LCD_H_RES * LCD_V_RES * sizeof(uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
         if (!fbOut) {
-            fbOut = (uint16_t *)ps_malloc(LCD_NAT_W * LCD_NAT_H * sizeof(uint16_t));
+            fbOut = (uint16_t *)ps_malloc(LCD_H_RES * LCD_V_RES * sizeof(uint16_t));
         }
     }
 }
@@ -356,9 +359,9 @@ static void blit_rotated(st7701_lcd *lcd)
                 int lxEnd = lx0 + TILE;
                 for (int ly = ly0; ly < lyEnd; ly++) {
                     const uint16_t *srcRow = &fb[ly * HUD_W];
-                    int px = (LCD_NAT_W - 1) - ly;
+                    int px = (LCD_H_RES - 1) - ly;
                     for (int lx = lx0; lx < lxEnd; lx++) {
-                        fbOut[lx * LCD_NAT_W + px] = srcRow[lx];
+                        fbOut[lx * LCD_H_RES + px] = srcRow[lx];
                     }
                 }
             }
@@ -372,14 +375,14 @@ static void blit_rotated(st7701_lcd *lcd)
                 for (int ly = ly0; ly < lyEnd; ly++) {
                     const uint16_t *srcRow = &fb[ly * HUD_W];
                     for (int lx = lx0; lx < lxEnd; lx++) {
-                        int py = (LCD_NAT_H - 1) - lx;
-                        fbOut[py * LCD_NAT_W + ly] = srcRow[lx];
+                        int py = (LCD_V_RES - 1) - lx;
+                        fbOut[py * LCD_H_RES + ly] = srcRow[lx];
                     }
                 }
             }
         }
     }
-    lcd->lcd_draw_bitmap(0, 0, LCD_NAT_W, LCD_NAT_H, fbOut);
+    lcd->lcd_draw_bitmap(0, 0, LCD_H_RES, LCD_V_RES, fbOut);
 }
 
 static void render_hud_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
@@ -741,7 +744,8 @@ static void render_wifi_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     snprintf(line, sizeof(line), "RSSI:   %d dBm", wifi_mgr_get_rssi());
     draw_text(28, 244, line, C_WHITE, 2);
 
-    snprintf(line, sizeof(line), "UDP RX: %lu (5005/14550)", (unsigned long)wifi_mgr_get_udp_packets());
+    snprintf(line, sizeof(line), "UDP RX: %lu (%u/%u)", (unsigned long)wifi_mgr_get_udp_packets(),
+             (unsigned)UDP_PORT_ELRS, (unsigned)UDP_PORT_MLRS);
     draw_text(28, 286, line, C_GRAY, 2);
 
     bool w1 = touched && hit(tx, ty, 436, 56,  348, 88);
@@ -774,12 +778,12 @@ void hud_update(st7701_lcd *lcd, gt911_touch *touch)
     if (touched) {
         if (!hudFlip180) {
             // Inverse of 90 deg CCW: px = 479 - ly, py = lx -> lx = ry, ly = 479 - rx
-            tx = (ry < LCD_NAT_H) ? ry : (LCD_NAT_H - 1);
-            ty = (rx < LCD_NAT_W) ? (uint16_t)((LCD_NAT_W - 1) - rx) : 0;
+            tx = (ry < LCD_V_RES) ? ry : (LCD_V_RES - 1);
+            ty = (rx < LCD_H_RES) ? (uint16_t)((LCD_H_RES - 1) - rx) : 0;
         } else {
             // Inverse of 90 deg CW: px = ly, py = 799 - lx -> lx = 799 - ry, ly = rx
-            tx = (ry < LCD_NAT_H) ? (uint16_t)((LCD_NAT_H - 1) - ry) : 0;
-            ty = (rx < LCD_NAT_W) ? rx : (LCD_NAT_W - 1);
+            tx = (ry < LCD_V_RES) ? (uint16_t)((LCD_V_RES - 1) - ry) : 0;
+            ty = (rx < LCD_H_RES) ? rx : (LCD_H_RES - 1);
         }
     }
 

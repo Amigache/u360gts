@@ -13,8 +13,7 @@
 #define MLRS_SSID "mLRS-4054 AP UDP"
 #define MLRS_PASS ""
 
-#define UDP_PORT_ELRS 5005
-#define UDP_PORT_MLRS 14550
+// UDP_PORT_ELRS / UDP_PORT_MLRS: en wifi_manager.h (Fase 14, P2-18).
 // Telemetry forwarding output (u360gts FUNCTION_TELEMETRY_FORWARD on USART3).
 // Not 14550 on purpose: the ELRS backpack / mLRS listen there and would relay
 // our packets up to the aircraft.

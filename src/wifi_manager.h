@@ -7,6 +7,13 @@ typedef enum {
     WIFI_TARGET_MLRS = 1,
 } wifi_target_t;
 
+// Puertos UDP de entrada (Fase 14, P2-18): movidos aquí desde
+// wifi_manager.cpp para que el HUD los muestre sin literales. El puerto
+// de salida FWD (14555) y la CLI TCP (23) siguen en el .cpp (expuestos
+// vía wifi_mgr_get_fwd_port()/wifi_mgr_get_cli_port()).
+#define UDP_PORT_ELRS 5005
+#define UDP_PORT_MLRS 14550
+
 void wifi_mgr_init(void);
 void wifi_mgr_loop(void);
 void wifi_mgr_set_target(wifi_target_t target);

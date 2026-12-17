@@ -6,9 +6,7 @@
 #include "driver/i2c_master.h"
 #include "esp_lcd_touch_gt911.h"
 #include "gt911_touch.h"
-
-#define CONFIG_LCD_HRES 480
-#define CONFIG_LCD_VRES 800
+#include "pins_config.h" // Fase 14 (P2-18): resolución LCD, fuente única de verdad
 
 static const char *TAG = "example";
 
@@ -37,8 +35,8 @@ void gt911_touch::begin()
     esp_lcd_new_panel_io_i2c(i2c_handle, &tp_io_config, &tp_io_handle);
 
     esp_lcd_touch_config_t tp_cfg = {
-        .x_max = CONFIG_LCD_HRES,
-        .y_max = CONFIG_LCD_VRES,
+        .x_max = LCD_H_RES,
+        .y_max = LCD_V_RES,
         .rst_gpio_num = (gpio_num_t)_rst,
         .int_gpio_num = (gpio_num_t)_int,
         .levels = {
