@@ -10,7 +10,13 @@
 static i2c_master_bus_handle_t ext_i2c_bus = NULL;
 static uint16_t i2cErrorCount = 0;
 static int i2cLastErr = 0;
-static uint32_t i2cFreqHz = 50000;
+// Fase 7 (auditoría §5.9 / plan §Fase 7 paso 5): frecuencia nominal del
+// target (I2C_EXT_FREQ_HZ = 400 kHz, target.h:16) en vez de 50 kHz. La
+// brújula RM3100 (GPIO 30/31, croquis docs/wiring_jc4880p443) soporta
+// fast mode - verificado en su user guide (standard/fast/fast-plus/
+// high-speed). El bus del táctil GT911 (Wire, GPIO 7/8) es OTRO puerto
+// físico (I2C_NUM_0) y no se ve afectado.
+static uint32_t i2cFreqHz = I2C_EXT_FREQ_HZ;
 
 typedef struct {
     uint8_t addr;
@@ -49,7 +55,16 @@ static i2c_master_dev_handle_t get_or_add_device(uint8_t addr7)
 
 void i2cSetOverclock(uint8_t OverClock)
 {
-    i2cFreqHz = OverClock ? 400000 : 50000;
+    // Fase 7 (plan §Fase 7 paso 5): conmutador runtime heredado de
+    // Cleanflight, conservado por compatibilidad de API (único llamador:
+    // u360gts_init.c:88, con masterConfig.i2c_overclock - default 0 en
+    // config.c:524). El estado "normal" ya NO degrada el bus a 50 kHz:
+    // la brújula RM3100 trabaja a la frecuencia nominal del target
+    // (I2C_EXT_FREQ_HZ = 400 kHz) sea cual sea el setting heredado.
+    // Rollback documentado (si la brújula diera errores a 400 kHz):
+    // restaurar "i2cFreqHz = OverClock ? 400000 : 50000;".
+    (void)OverClock;
+    i2cFreqHz = I2C_EXT_FREQ_HZ;
 }
 
 void i2cInit(I2CDevice index)
