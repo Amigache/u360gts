@@ -13,6 +13,7 @@
 extern "C" {
 void u360gts_init(void);
 void tracker_loop(void);
+void u360gtsWdtBootGuard(void); // Fase 16 (WDT): guard de boot-loop por watchdog
 }
 
 static st7701_lcd lcd(LCD_RST);
@@ -52,6 +53,13 @@ void setup()
     u360gts_init();
     hud_update(&lcd, &touch);
     lastHudMs = millis();
+
+    // Fase 16 (WDT): guard de boot-loop. Cuenta los reinicios consecutivos
+    // por watchdog y detiene el sistema tras 3 (feedback log + LED0), como
+    // failureMode pero para cuelgues del loop en runtime. NVS ya esta
+    // listo (u360gts_init). Antes de wifi_mgr_init para cortar el boot-loop
+    // antes de la init lenta de WiFi.
+    u360gtsWdtBootGuard();
 
     wifi_mgr_init();
     // Fase 6: el arranque ha completado con exito -> limpiar el contador de

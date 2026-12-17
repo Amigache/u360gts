@@ -98,6 +98,80 @@ void failureMode(uint8_t mode)
     esp_restart();
 }
 
+// Fase 16 (WDT) del plan: guard de boot-loop por watchdog. failureMode
+// cubre fallos de INIT, pero un cuelgue del loop en runtime dispara el
+// task WDT (panic -> reset) y cada arranque llega a "Ready!", por lo que
+// failureMode no lo ve. Este guard cuenta los reinicios consecutivos
+// causados por WDT en NVS ("wdt_count"); tras 3, el sistema se detiene
+// con feedback (log + parpadeo LED0) en vez de reiniciar en bucle
+// infinito. Un arranque NO causado por WDT (power-on, etc.) limpia el
+// contador. Se llama desde setup() despues de u360gts_init (NVS ya
+// inicializado via esp32_nvs_load) y antes de wifi_mgr_init, para cortar
+// el boot-loop antes de la init lenta de WiFi.
+// El task WDT con trigger_panic hace esp_reset_reason_set_hint(ESP_RST_
+// TASK_WDT) antes del abort (task_wdt.c:381), asi que esp_reset_reason()
+// devuelve ESP_RST_TASK_WDT (6) en el arranque siguiente.
+void u360gtsWdtBootGuard(void)
+{
+    esp_reset_reason_t rr = esp_reset_reason();
+    bool wdtReset = (rr == ESP_RST_TASK_WDT || rr == ESP_RST_INT_WDT);
+
+    uint32_t wdtCount = 0;
+    nvs_handle_t h;
+    bool nvsOk = (nvs_open("u360gts", NVS_READWRITE, &h) == ESP_OK);
+    if (nvsOk) {
+        if (!wdtReset) {
+            nvs_erase_key(h, "wdt_count"); // arranque limpio: reinicia contador
+        } else {
+            if (nvs_get_u32(h, "wdt_count", &wdtCount) != ESP_OK) {
+                wdtCount = 0; // clave ausente: primer reset por WDT
+            }
+            wdtCount++;
+            nvs_set_u32(h, "wdt_count", wdtCount);
+        }
+        nvs_commit(h);
+        nvs_close(h);
+    }
+
+    if (!wdtReset) {
+        return; // arranque normal: nada que reportar
+    }
+
+    ESP_LOGW("u360gts", "Reinicio por WATCHDOG detectado (reason=%d); consecutivos: %u",
+             (int)rr, (unsigned)wdtCount);
+
+    if (nvsOk && wdtCount >= 3) {
+        ESP_LOGE("u360gts",
+                 "BOOT-LOOP por WDT: %u reinicios consecutivos por watchdog. El sistema se "
+                 "detiene con feedback (log + parpadeo LED0). Corrige la causa (p.ej. reflash "
+                 "o revisar que el loop no se cuelgue) y vuelve a alimentar.",
+                 (unsigned)wdtCount);
+#ifdef LED0_GPIO_PIN
+        gpio_config_t io_conf = {
+            .pin_bit_mask = (1ULL << LED0_GPIO_PIN),
+            .mode = GPIO_MODE_INPUT_OUTPUT,
+            .pull_up_en = GPIO_PULLUP_DISABLE,
+            .pull_down_en = GPIO_PULLDOWN_DISABLE,
+            .intr_type = GPIO_INTR_DISABLE
+        };
+        gpio_config(&io_conf);
+        int ledLevel = 0;
+        while (1) {
+            gpio_set_level((gpio_num_t)LED0_GPIO_PIN, ledLevel);
+            ledLevel = !ledLevel;
+            ESP_LOGE("u360gts", "BOOT-LOOP por WDT (%u consecutivos)", (unsigned)wdtCount);
+            vTaskDelay(pdMS_TO_TICKS(500));
+        }
+#else
+        while (1) {
+            ESP_LOGE("u360gts", "BOOT-LOOP por WDT (%u consecutivos)", (unsigned)wdtCount);
+            vTaskDelay(pdMS_TO_TICKS(1000));
+        }
+#endif
+    }
+    // wdtCount < 3: continua el arranque (se reintentara).
+}
+
 void systemReset(void)
 {
     esp_restart();
