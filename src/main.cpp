@@ -23,6 +23,11 @@ void setup()
     Serial.begin(115200);
     Serial.setTxTimeoutMs(0); // never block, and never drop CLI output while the host opens the port
     Serial0.begin(115200); // UART0 / USB-UART bridge (CLI mirror)
+    // Fase 6 (sub-paso 6.2 del plan): NO se puede ni hace falta
+    // Serial0.setTxTimeoutMs(0) - ese metodo es de la clase CDC (Serial,
+    // ya cubierto en la linea de arriba); HardwareSerial de este core no
+    // lo tiene y su TX (uart_write_bytes) es una UART fisica que se drena
+    // a la baudrate sin depender del host (bloqueo acotado a la FIFO).
     delay(200);
     Serial.printf("[u360gts-p4] Booting... reset_reason=%d\n", (int)esp_reset_reason());
     Serial0.printf("[u360gts-p4] Booting... reset_reason=%d\n", (int)esp_reset_reason());
