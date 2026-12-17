@@ -16,11 +16,12 @@
 /* --- Memoria: heap por defecto (malloc/TLSF de IDF); los buffers de
  * render los gestiona el spike (heap_caps INTERNAL para DMA del DSI) --- */
 
-/* --- Widgets del spike (el resto se desactiva para ahorrar flash) --- */
+/* --- Widgets (el resto se desactiva para ahorrar flash) --- */
 #define LV_USE_BUTTON 1
 #define LV_USE_LABEL 1
-#define LV_USE_BAR 1
-#define LV_USE_SLIDER 1
+#define LV_USE_BAR 0      /* el HUD real no usa bar (era del spike demo) */
+#define LV_USE_SLIDER 0   /* idem */
+#define LV_USE_CANVAS 1   /* rosa de los vientos + icono wifi de la HUD */
 #define LV_USE_BUTTONMATRIX 0
 #define LV_USE_CHART 0
 #define LV_USE_TABLE 0
@@ -49,14 +50,17 @@
 #define LV_USE_LINE 0
 #define LV_USE_WINDOW 1 /* base de las screens */
 
-/* --- Fuentes: solo la 14 (default del demo) --- */
-#define LV_FONT_MONTSERRAT_14 1
+/* --- Fuentes: la UI usa Montserrat 16 (cuerpo, mapea el scale 2 del font
+ * 5x7 del HUD), 20 (titulos/Hz, scale 3) y 28 (valores de cards, scale 4).
+ * La 14 queda apagada (era la default del spike demo). --- */
+#define LV_FONT_DEFAULT LV_FONT_DEFAULT_MONTSERRAT_16
+#define LV_FONT_MONTSERRAT_14 0
 #define LV_FONT_MONTSERRAT_12 0
-#define LV_FONT_MONTSERRAT_16 0
+#define LV_FONT_MONTSERRAT_16 1
 #define LV_FONT_MONTSERRAT_18 0
-#define LV_FONT_MONTSERRAT_20 0
+#define LV_FONT_MONTSERRAT_20 1
 #define LV_FONT_MONTSERRAT_24 0
-#define LV_FONT_MONTSERRAT_28 0
+#define LV_FONT_MONTSERRAT_28 1
 #define LV_FONT_MONTSERRAT_32 0
 #define LV_FONT_MONTSERRAT_48 0
 /* Variante "aligned" (stride 16 B + FontAwesome, para benchmarks): su

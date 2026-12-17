@@ -6,8 +6,7 @@
 #include "pins_config.h"
 #include "lcd/st7701_lcd.h"
 #include "touch/gt911_touch.h"
-#include "hud.h"
-#include "lvgl_spike.h" // Spike LVGL (rama spike/lvgl-demo)
+#include "ui/ui_lvgl.h" // UI LVGL (port de la HUD artesanal, rama feat/ui-lvgl)
 #include "wifi_manager.h"
 #include "audio_ui.h"
 
@@ -47,9 +46,9 @@ void setup()
 
     touch.begin();
     audio_ui_init();
-    // Spike LVGL: la demo toma la pantalla en vez del HUD artesanal.
-    // (hud_init no se llama: ahorra los 2 framebuffers PSRAM de 768 KB.)
-    lvgl_spike_init(&lcd, &touch);
+    // UI LVGL: la toma la pantalla en vez del HUD artesanal (hud.cpp queda
+    // fuera del flujo; se eliminara al validar el port completo).
+    ui_lvgl_init(&lcd, &touch);
 
     Serial.println("[u360gts-p4] Initializing u360gts core...");
     u360gts_init();
@@ -105,10 +104,10 @@ void loop()
     tracker_loop();
     wifi_mgr_loop();
 
-    // Spike LVGL: lv_timer_handler cada iteracion del loop (el tick viene
-    // de millis() via LV_TICK_CUSTOM; el throttling interno de LVGL se
+    // UI LVGL: lv_timer_handler cada iteracion del loop (el tick viene
+    // de millis() via lv_tick_set_cb; el throttling interno de LVGL se
     // encarga del ritmo de refresco).
-    lvgl_spike_loop();
+    ui_lvgl_loop();
 
     delayMicroseconds(200);
 }
