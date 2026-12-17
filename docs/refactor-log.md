@@ -1320,3 +1320,93 @@ sin panic + orden de init; visual pendiente de usuario); upload +
 arranque OK ✓.
 
 **Siguiente fase:** Fase 13 — Micro-fixes + higiene del repo + documentación.
+
+### Fase 13 - Micro-fixes + higiene del repo + documentación - COMPLETADA (17/12/2026)
+
+Ejecutada en 4 sub-commits (13.1-13.4) + commit de cierre (log + evidencias).
+De los 12 pasos del plan: pasos 1+6 → 13.1; pasos 3+5 → 13.2; paso 12 → 13.3;
+pasos 8+9+11 → 13.4; pasos 2, 4, 7 y 10 → no-ops/decisiones verificadas (abajo).
+
+**13.1 (9db3838) - pasos 1 y 6 (typos):**
+- io/serial.c:265: guard `USE_SOFTSERIAL1` → `USE_SOFTSERIAL2` (el bloque es
+  el SoftSerial2; guard inactivo en este target - target.h define
+  USE_VCP/USE_USART*, ninguna de las dos guardas se activaba nunca;
+  verificado).
+- telemetry/mavlink.c: `MAVLIN_TELEMETRY_FIX` → `MAVLINK_TELEMETRY_FIX`
+  (5 sitios: :55, :216, :220, :221, :226). `MAVLIN_` restante en src: 0.
+
+**13.2 (4c1ffa1) - pasos 3 y 5:**
+- magHold (int16_t): definición movida de io/serial.c:80 a
+  flight/navigation.c (su único usuario real: :335, :337, :344 - mantenimiento
+  de rumbo); fuera el extern redundante de mw.h:20 (grep en todo src: nadie
+  más lo usa).
+- DECLINATION: global muerto eliminado de raíz - 4 sitios (definición
+  config.c:157, dead-store config.c:645 en resetConf(), externs config.h:58 e
+  imu.c:74). Nunca leído (grep en src + CLI); el rumbo vivo usa
+  magneticDeclination (imu.c:63, consumido en :164; calculada desde
+  mag_declination en initialisation.c). config.c es cp1252: round-trip
+  ISO-8859-1 (byte-exacto, verificado: 0 ocurrencias restantes, codificación
+  intacta); comentario nuevo ASCII-only.
+
+**13.3 (f6159af) - paso 12 (barrido de código comentado, 127 líneas, puras
+eliminaciones):**
+- lcd/esp_lcd_st7701_mipi.c (-102): secuencias init alternativas comentadas
+  dentro de vendor_specific_init_default[]; la secuencia viva queda intacta.
+- lcd/st7701_lcd.cpp (-12): llamada comentada example_bsp_set_lcd_backlight
+  (OFF), designadores .init_cmds/.init_cmds_size comentados y bloque LVGL de
+  callbacks DPI. Los comentarios documentales chinos se conservan.
+- touch/gt911_touch.cpp (-12): bloque I2C legacy comentado (API vieja
+  i2c_config_t/i2c_param_config/i2c_driver_install; el código vivo usa
+  i2c_master_bus_handle_t). El fichero vive en src/touch/ (la auditoría lo
+  listaba bajo src/lcd/).
+- lcd/esp_lcd_st7701.c (-1): ESP_LOGI de versión comentado que referenciaba
+  macros inexistentes (ESP_LCD_ST7701_VER_*).
+- Fuera de alcance (anotado): el bloque CLI comentado de serial_cli.c
+  (:481-512, incluye i2c_overclock) figura en auditoría §6.1 pero el paso 12
+  del plan lo acota a drivers → decisión pendiente. esp_lcd_st7701_rgb.c:201-203
+  ya fue borrado en fase 12.2.
+
+**13.4 (8836747) - pasos 8, 9 y 11 (documentación):**
+- LICENSE: texto GPL-3.0 completo y verbatim (ASCII).
+- README.md: tabla de hardware con pines verificados (target.h,
+  pins_config.h, audio_ui.cpp, wifi_manager.cpp), build/flash PlatformIO,
+  conexiones (USB CDC 115200, espejo UART0, AP u360gts-P4 @ 192.168.50.1,
+  CLI TCP 23, UDP ELRS 5005 / MLRS 14550 / FWD 14555), estructura del repo y
+  enlaces a docs/.
+- docs/arquitectura.md: los dos sistemas paralelos (tracker/* RX vs
+  telemetry/flight/io/sensors framework TX Cleanflight) y sus puntos de
+  acoplamiento verificados (io/gps.c → tracker/main.c:1163/1217/1228-1247;
+  telemetry → tracker/defines.h + telemetry.h); cadena de ejecución y modelo
+  de tareas (loop cooperativo + única tarea FreeRTOS audio_ui + rings
+  UDP/TCP); mapa de puertos; estado compartido legacy (fases 1-4); MAVLink
+  vendorizado. Todos los hechos grep-verificados antes de escribirlos
+  (incluidos los 30 warnings address-of-packed-member de
+  docs/refactor/fase12-build.log).
+
+**No-ops / decisiones (pasos 2, 4, 7 y 10):**
+- Paso 2 (rename performAcclerationCalibration) y paso 4 (isRxDataDriven):
+  los símbolos ya no existen (eliminados en fase 10; grep vacío en src).
+  No-op verificado.
+- Paso 7 (nanoprintf): MANTENER npf_snprintf - 30+ callsites con `%f` en
+  sensors/compass.c (debug de calibración de brújula); único incluyente.
+- Paso 10 (idf_component.yml): ya commiteado (46fc315) y en uso (idf >= 5.1).
+  Keep.
+
+**Tests:** T2 build SUCCESS en cada sub-ciclo (13.1: 2 unidades; 13.2: 44
+unidades - headers ampliamente incluidos mw.h/config.h; 13.3: 4 unidades).
+T3 al cierre: clean build SUCCESS 46,9 s, 163 unidades, 0 errores, 37
+warnings (idénticos a fase-12-fin: el barrido no añade ninguno). T4: RAM
+53.712 B (invariable); flash 1.152.984 B (-8 B vs fase-12-fin,
+DECLINATION); firmware.bin 1.182.192 B (invariable); src/: 448 ficheros
+fuente / 132.011 líneas (-127 de 13.3). T5: flasqueo SUCCESS 36,5 s
+(1.182.192 B escritos, hash verificado); arranque RTS-only en COM49:
+secuencia completa hasta `Ready!` (Booting → audio ES8311+NS4150 → core →
+AP u360gts-P4 UP; mismo ruido benigno rpc_core/hosted de fases previas).
+Evidencia: `docs/refactor/fase13-build.log` y `docs/refactor/fase13-boot.log`.
+
+**Aceptación (plan «Fase 13»):** build SUCCESS ✓; LICENSE + README +
+docs/arquitectura.md ✓; typos corregidos ✓ (MAVLIN_ restante: 0; guard
+corregido); upload + arranque OK ✓.
+
+**Siguiente fase:** Fase 14 - Refactorización estructural (auditoría §6.2,
+§6.3, §6.4, P2-16..P2-21).
