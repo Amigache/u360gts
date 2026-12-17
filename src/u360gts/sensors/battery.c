@@ -54,10 +54,6 @@ int32_t mAhDrawn = 0;               // milliampere hours drawn from the battery 
 batteryConfig_t *batteryConfig;
 
 static batteryState_e batteryState;
-static lowpass_t lowpassFilter;
-// Fase 6: fin de la ventana de estabilizacion de VBatt (0 = sin calculo de
-// celdas pendiente). Ver updateBattery().
-static uint32_t batteryStabiliseDueMs = 0;
 
 uint16_t batteryAdcToVoltage(uint16_t src)
 {
@@ -65,6 +61,17 @@ uint16_t batteryAdcToVoltage(uint16_t src)
     // result is Vbatt in 0.1V steps. 3.3V = ADC Vref, 0xFFF = 12bit adc, 110 = 11:1 voltage divider (10k:1k) * 10 for 0.1V
     return ((((uint32_t)src * batteryConfig->vbatscale * 33 + (0xFFF * 5)) / (0xFFF * batteryConfig->vbatresdivval))/batteryConfig->vbatresdivmultiplier);
 }
+
+/* Battery monitoring (fase 8, decision D1a): solo se compila con
+   BATTERY_MONITOR definido. La JC4880P443 no trae un ADC de bateria
+   implementado, asi que por defecto el monitoreo queda fuera:
+   updateBattery es un no-op y vbat/amperage/mAhDrawn permanecen en su
+   valor inicial. Ver auditoria 5.14 y docs/refactor-log.md. */
+#ifdef BATTERY_MONITOR
+static lowpass_t lowpassFilter;
+// Fase 6: fin de la ventana de estabilizacion de VBatt (0 = sin calculo de
+// celdas pendiente). Ver updateBattery().
+static uint32_t batteryStabiliseDueMs = 0;
 
 static void updateBatteryVoltage(void)
 {
@@ -157,6 +164,16 @@ void updateBattery(void)
             break;
     }
 }
+
+#else
+/* BATTERY_MONITOR no definido: updateBattery no hace nada (no bloquea el
+   lazo). batteryInit si corre, para que batteryConfig quede valido y los
+   lectores (MSP_ANALOG, display, CLI, frsky, hott, ledstrip) no
+   dereferencien NULL. */
+void updateBattery(void)
+{
+}
+#endif
 
 batteryState_e getBatteryState(void)
 {
