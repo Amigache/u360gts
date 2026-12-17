@@ -1591,13 +1591,15 @@ documentadas (pasos 4-5).
   el botón está "pressed" y durante el mantenimiento siempre lo está.
   Fix: parámetro opcional forceBorder (defecto false, resto de botones
   sin cambio) para usar el acento como borde aunque esté pulsado.
-  Build SUCCESS, +90 B; arranque OK (Ready 5148 ms).
+  Build SUCCESS, +90 B; arranque OK (Ready 5148 ms). Confirmado por
+  el usuario (2026-12-17): el borde rojo se ve.
 - T6 funcional (usuario, 2026-12-17, placa sola en banco): táctil OK
   en todas las páginas; long-press HOME → texto "RESET HOME!" OK; tap
   HOME → flash verde OK. SET HOME/RESET HOME son no-op en banco por
   diseño del núcleo (requieren telemetría con sats o GPS local,
-  tracker/main.c:1159-1163/1167); pendiente de verificar con setup
-  real (receptor/GPS). El "mensaje de error" que el usuario vio una
+  tracker/main.c:1159-1163/1167); única validación pendiente de la
+  fase, aplazada hasta reconectar el setup real (receptor/GPS o
+  telemetría). El usuario no puede validarlo con la placa sola. El "mensaje de error" que el usuario vio una
   vez al arrancar no se reprodujo con ninguna acción ni en capturas
   de serie posteriores (arranque limpio hasta Ready!); se da por
   transitorio.
