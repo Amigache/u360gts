@@ -154,7 +154,6 @@ uint16_t pwmPanCalibrationPulse;
 
 int16_t OFFSET;
 int8_t OFFSET_TRIM;
-float DECLINATION;
 
 static const uint8_t EEPROM_CONF_VERSION = 107;
 
@@ -642,7 +641,9 @@ static void resetConf(void)
 
     //MAG
     masterConfig.profile[0].mag_declination = 0;
-    DECLINATION=masterConfig.profile[0].mag_declination;
+    // Fase 13: eliminada la dead-store de DECLINATION (global muerto, nunca
+    // leido; la declinacion viva es magneticDeclination en imu.c, calculada
+    // desde mag_declination en initialisation.c).
     masterConfig.mag_calibrated = 0;
 
     //TILT

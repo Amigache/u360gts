@@ -71,7 +71,8 @@ static pidProfile_t *pidProfile;
 static accDeadband_t *accDeadband;
 
 extern int16_t OFFSET;
-extern float DECLINATION;
+// Fase 13: eliminado el extern de DECLINATION (global muerto; el rumbo usa
+// magneticDeclination, definido en este fichero).
 
 float Rollt;    // tilt X
 float Pitcht;   // tilt Y

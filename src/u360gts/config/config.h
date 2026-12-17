@@ -55,7 +55,8 @@ extern uint16_t pwmPanCalibrationPulse;
 
 extern int16_t OFFSET;
 extern int8_t OFFSET_TRIM;
-extern float DECLINATION;
+// Fase 13: eliminado el extern de DECLINATION (global muerto, nunca leido;
+// la declinación viva es magneticDeclination, ver flight/imu.c).
 
 void handleOneshotFeatureChangeOnRestart(void);
 void latchActiveFeatures(void);

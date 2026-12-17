@@ -51,7 +51,9 @@
 #include "config/config.h"
 #include "config/runtime_config.h"
 
-extern int16_t magHold;
+// Fase 13: definición movida desde io/serial.c (este fichero es el único
+// usuario real de magHold). El extern de mw.h se ha eliminado.
+int16_t magHold;
 
 #ifdef GPS
 

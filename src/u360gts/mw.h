@@ -17,7 +17,8 @@
 
 #pragma once
 
-extern int16_t magHold;
+// Fase 13: el extern de magHold se ha eliminado; la definición vive en
+// flight/navigation.c (su único usuario real).
 
 void applyAndSaveAccelerometerTrimsDelta(rollAndPitchTrims_t *rollAndPitchTrimsDelta);
 void handleInflightCalibrationStickPosition();
