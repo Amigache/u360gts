@@ -1676,3 +1676,148 @@ long-press con feedback, arranque).
 diferidas/parciales documentadas: WDT diferido por decisión del
 usuario, T6(b) compass 400 kHz de fase 7 pendiente de hardware MAG,
 confirmación visual HUD fase 12 opcional).
+
+---
+
+## Fase 16 - Watchdog (WDT) de la task del loop + guard de boot-loop (tag `fase-16-fin`)
+
+Fase **fuera del plan original**, añadida tras el cierre por petición
+explícita del usuario (2026-12-17). Retoma la propuesta registrada como
+mejora suelta en el paso 4 de fase 15 («WDT de tarea de 10 s al final del
+setup + contador de arranques con reset_reason de WDT»), diferida
+entonces por decisión del usuario.
+
+### Investigación (hallazgos que dimensionan el cambio)
+
+- El task WDT **ya viene inicializado** por la plataforma en ESP32-P4
+  (sdkconfig de los libs: `CONFIG_ESP_TASK_WDT_INIT=y`, timeout 5 s,
+  `CONFIG_ESP_TASK_WDT_PANIC=y`, idle CPU0 subscrita). Hasta ahora solo
+  vigilaba la idle task; el loop NO estaba vigilado.
+- El core de Arduino expone `enableLoopWDT()`/`disableLoopWDT()`/
+  `feedLoopWDT()` (`esp32-hal.h:118-121`): `enableLoopWDT()` suscribe
+  `loopTask` (`loopTaskHandle`) y activa el feed automático
+  (`esp_task_wdt_reset()` en cada iteración del `while` del loopTask del
+  core, `cores/esp32/main.cpp:79-82`).
+- El loop es 100 % no bloqueante (verificado): `tracker_loop` es máquina
+  de estados (`tracker/main.c:442`), la calibración decrementa por ciclo
+  (`acceleration.c:43`) y `wifi_mgr_loop` throttlea con `millis()`
+  (`wifi_manager.cpp:269`). Un timeout generoso no produce falsos
+  disparos.
+- Detección del reset: con `trigger_panic=true`, `task_wdt.c:381` hace
+  `esp_reset_reason_set_hint(ESP_RST_TASK_WDT)` antes del abort, y
+  `reset_reason.c` mapea CPU0_SW+hint → `ESP_RST_TASK_WDT` (6).
+  **Verificado en banco**: el boot tras el disparo muestra
+  `reset_reason=6`.
+- **Nivel de log de la plataforma**: `CONFIG_LOG_DEFAULT_LEVEL_ERROR=y` y
+  `CONFIG_LOG_MAXIMUM_LEVEL=1` → `ESP_LOGW/I/D/V` quedan FUERA en compile
+  time; solo `ESP_LOGE` se ve. Coherente con lo observado en fases
+  anteriores: los mensajes visibles del proyecto son `Serial.printf`
+  (`[wifi]`, `[wdt]`, `[audio]`) o `ESP_LOGE` (failureMode).
+
+### 16.1 - Núcleo WDT (`8ba4155`)
+
+`src/main.cpp`, al final del `setup()` (antes de «Ready!»):
+- `esp_task_wdt_reconfigure()` con `timeout_ms=10000`,
+  `idle_core_mask=0x01` (CPU0, igual que la config de plataforma) y
+  `trigger_panic=true`. Si la reconfiguración fallara, se mantiene el
+  timeout de plataforma (5 s) y se loguea un aviso (degrada sin romper el
+  arranque).
+- `enableLoopWDT()` para suscribir `loopTask` + feed automático.
+- Log `[wdt] watchdog de la task del loop activo (timeout 10 s)`.
+
+### 16.2 - Guard de boot-loop (`13dcdab`)
+
+`u360gtsWdtBootGuard()` en `src/drivers_esp32p4/system_esp32p4.c` (junto
+a `failureMode`): espejo de la filosofía de failureMode (fase 6) pero
+para cuelgues del loop en runtime, que failureMode no ve (cada arranque
+llega a «Ready!» antes de colgarse).
+- Lee `esp_reset_reason()`; si el arranque anterior fue por WDT
+  (`ESP_RST_TASK_WDT` o `ESP_RST_INT_WDT`), incrementa `wdt_count` en NVS
+  (namespace `u360gts`); un arranque no-WDT (power-on, USB, SW) lo borra.
+- Tras **3 reinicios por WDT consecutivos**: halt con feedback (log
+  periódico + parpadeo LED0, patrón `failureMode`) en vez de boot-loop
+  infinito. Degrada sin romper si NVS no está disponible.
+- Llamada en `setup()` después de `u360gts_init()` (NVS ya listo vía
+  `esp32_nvs_load`) y antes de `wifi_mgr_init()` (corta el boot-loop antes
+  de la init lenta de WiFi, ~3,7 s). Declaración `extern "C"` en main.cpp
+  (mismo patrón que `u360gts_init`/`tracker_loop`).
+
+### 16.2 bis - Diagnóstico visible (`88bcbbd`)
+
+Descubierto durante el test de disparo: la línea de diagnóstico del guard
+(«Reinicio por WATCHDOG detectado... consecutivos: N») usaba `ESP_LOGW`,
+que la plataforma compila fuera (ver Investigación). Cambiado a
+`ESP_LOGE` (un reset por WDT es un error real; mismo nivel que
+failureMode y que el mensaje de halt). Evidencia de la causa: en la
+captura del boot-loop el halt (`ESP_LOGE`) se veía y el `ESP_LOGW`
+inmediatamente anterior no.
+
+### Test de disparo en banco (2026-12-17)
+
+Test temporal (colgar `loopTask` 12 s > timeout 10 s en la primera
+iteración de cada arranque), **revertido antes del commit final**.
+Captura serie robusta a la reenumeración USB-CDC (script temporal
+`com_capture_robust.ps1` en `AppData\Local\Temp\opencode`: al resetear la
+placa el handle .NET queda obsoleto y hay que reabrir el puerto;
+advertencia: el constructor de 5 argumentos de `SerialPort` no convierte
+los enums en PowerShell, usar el de 2 argumentos). Secuencia completa
+verificada (`docs/refactor/fase16-wdt-secuencia.log`):
+
+1. **Boot A**: `reset_reason=11` (USB, tras reflashear) → el guard limpia
+   `wdt_count` → arranque normal → cuelgue → a los exactamente 10 s:
+   `task_wdt: Task watchdog got triggered ... loopTask (CPU 1)` →
+   `Aborting.` → panic/reset.
+2. **Boot B**: `reset_reason=6` (ESP_RST_TASK_WDT) → contador 1 (< 3) →
+   continúa → cuelga de nuevo → WDT.
+3. **Boot C**: `reset_reason=6` → contador 2 → continúa → cuelga → WDT.
+4. **Boot D**: `reset_reason=6` → contador 3 → **halt**: «BOOT-LOOP por
+   WDT: 3 reinicios consecutivos...» + log repetido cada 500 ms
+   (parpadeo LED0). La placa queda estable, sin boot-loop infinito.
+
+La limpieza del contador en arranque no-WDT queda probada de rebote: si
+el boot A no la hubiera hecho, el boot B habría incrementado de 3 a 4 y
+se habría detenido.
+
+Nota de timing: los boots B/C tardaron ~3,3 s en `u360gts_init` (timeout
+de `rpc_core`, `Req_GetCoprocessorFwVersion`); en el boot D la init fue
+rápida (<0,1 s, esa línea no apareció) y el guard se alcanzó ~100 ms
+después de «Initializing u360gts core...». El guard se ejecuta después de
+`u360gts_init` en todos los casos; solo varía la duración de la init.
+
+Artefacto NVS: la primera versión del test (gateada por clave `wdt_test`)
+llegó a flashear una vez y dejó `wdt_test=1` en NVS. La versión final no
+lee esa clave: es data muerta inofensiva (~30 B). No se borra (no merece
+una herramienta externa de partición NVS).
+
+### Recuperación y build final
+
+Reflashed el build final (sin test): la placa se recuperó del halt y
+arrancó normal (`docs/refactor/fase16-final-boot.log`): `reset_reason=11`
+→ el guard limpia el contador → `[wdt] watchdog ... activo` → «Ready!» en
+5178 ms (referencia fase 15: 5148 ms; sin regresión).
+
+### Tests
+
+- **T2** por sub-ciclo: 16.1 SUCCESS (1 unidad, 0 errores, 0 warnings);
+  16.2 SUCCESS (2 unidades, 0/0); 16.2 bis SUCCESS (2 unidades, 0/0).
+- **T3** al cierre: clean build SUCCESS 44,9 s, 162 unidades, 0 errores,
+  34 warnings (idénticos a fase-15-fin;
+  `docs/refactor/fase16-build.log`).
+- **T4**: RAM 53.720 B (sin cambio); flash 1.155.466 B / 1.310.720 B
+  (88,2 %; +2.366 B sobre el 1.153.100 B registrado en fase 15:
+  `esp_task_wdt_reconfigure` + `enableLoopWDT` + guard + strings);
+  firmware.bin 1.184.848 B (fase 15: 1.182.464 B).
+- **T5**: flasqueo SUCCESS + arranque completo hasta «Ready!»
+  (`docs/refactor/fase16-boot-normal.log` tras 16.1+16.2 y
+  `docs/refactor/fase16-final-boot.log` tras el fix bis).
+- **T6** funcional: test de disparo del WDT completo (arriba), incluido
+  el halt tras 3 reinicios consecutivos y la recuperación posterior.
+
+### Commits
+
+| Commit | Contenido |
+|---|---|
+| `8ba4155` | 16.1: watchdog de la task del loop (reconfigure 10 s + enableLoopWDT) |
+| `13dcdab` | 16.2: guard de boot-loop (contador NVS + halt tras 3) |
+| `88bcbbd` | 16.2 bis: diagnóstico del guard a ESP_LOGE |
+| (este commit) | 16.3: cierre - refactor-log + evidencias + tag `fase-16-fin` |

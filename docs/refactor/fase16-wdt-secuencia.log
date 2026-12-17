@@ -1,0 +1,265 @@
+﻿Captura serie robusta - COM49 - 2026-12-17 16:38:35
+Lineas: 262 | Reconexiones: 0
+
+   708 ms  [u360gts-p4] Booting... reset_reason=11
+  1019 ms  [audio] ES8311 + NS4150 ready
+  1019 ms  [u360gts-p4] Initializing u360gts core...
+  3970 ms  E (3323) rpc_core: Response not received for [0x15e](Req_GetCoprocessorFwVersion)
+  3975 ms  [  3342][E][esp32-hal-hosted.c:83] hostedHasUpdate(): Could not get slave firmware version: ESP_FAIL
+  4758 ms  [wifi] AP u360gts-P4 UP (192.168.50.1)
+  4806 ms  [wdt] watchdog de la task del loop activo (timeout 10 s)
+  4807 ms  [u360gts-p4] Ready!
+  4807 ms  [F16TEST] colgando el loop 12 s (el WDT debe disparar a los 10 s)...
+ 14807 ms  E (17356) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+ 14807 ms  E (17356) task_wdt:  - loopTask (CPU 1)
+ 14811 ms  E (17356) task_wdt: Tasks currently running:
+ 14814 ms  E (17356) task_wdt: CPU 0: IDLE0
+ 14817 ms  E (17356) task_wdt: CPU 1: IDLE1
+ 14820 ms  E (17356) task_wdt: Aborting.
+ 14824 ms  E (17356) task_wdt: Print CPU 1 registers
+ 15444 ms  
+ 15444 ms  
+ 15445 ms  Core  1 register dump:
+ 15445 ms  MEPC    : 0x4ff033da  RA      : 0x4ff033c8  SP      : 0x4ff26960  GP      : 0x4ff14000  
+ 15445 ms  TP      : 0x4ff269c0  T0      : 0x00000000  T1      : 0x4ff03546  T2      : 0x00000000  
+ 15446 ms  S0/FP   : 0x00000000  S1      : 0x4ff20000  A0      : 0x00000000  A1      : 0x00000000  
+ 15446 ms  A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00000000  A5      : 0x3ff06000  
+ 15447 ms  A6      : 0x00000000  A7      : 0x00000000  S2      : 0x00000000  S3      : 0x4ff1c000  
+ 15447 ms  S4      : 0x4ff20000  S5      : 0x00000000  S6      : 0x00000000  S7      : 0x00000000  
+ 15448 ms  S8      : 0x00000000  S9      : 0x00000000  S10     : 0x00000000  S11     : 0x00000000  
+ 15448 ms  T3      : 0x00000000  T4      : 0x00000000  T5      : 0x00000000  T6      : 0x00000000  
+ 15448 ms  MSTATUS : 0x00000000  MTVEC   : 0x4ff20000  MCAUSE  : 0x00000000  MTVAL   : 0x4ff0b93e  
+ 15449 ms  MHARTID : 0x00000000  
+ 15449 ms  
+ 15449 ms  Stack memory:
+ 15450 ms  4ff26960: 0x00000000 0x4ff20000 0x00000000 0x4ff0b93e 0x00000000 0x00000000 0x00000000 0x00000000
+ 15450 ms  4ff26980: 0x00000000 0x00000000 0x00000000 0x4ff09f9c 0x00000000 0x00000000 0x00000000 0x00000000
+ 15450 ms  4ff269a0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15451 ms  4ff269c0: 0x00000000 0x4ff265ec 0x4ff265ec 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5
+ 15451 ms  4ff269e0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xbaad5678 0x18d5990b 0x6b61c16d 0x3374e767 0x102be0a7
+ 15452 ms  4ff26a00: 0xa6b8628f 0x54791491 0xb5a14937 0x25679039 0x9d518538 0x5f88f0a8 0xa67e24bf 0xbd46ce3d
+ 15452 ms  4ff26a20: 0x4ff265dc 0x00000170 0xabba1234 0x00000160 0x4ff268e0 0x00000000 0x4ff1c408 0x4ff2647c
+ 15453 ms  4ff26a40: 0x4ff26a30 0x4ff1c400 0x00000019 0x00000000 0x00000000 0x4ff26a30 0x00000000 0x00000000
+ 15453 ms  4ff26a60: 0x4ff265ec 0x454c4449 0x00000031 0x00000000 0x00000000 0x00000001 0x4ff269e0 0x00000006
+ 15453 ms  4ff26a80: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00d62c02 0x00000000 0x4ff210a4
+ 15454 ms  4ff26aa0: 0x4ff2110c 0x4ff21174 0x00000000 0x00000000 0x00000001 0x00000000 0x00000000 0x00000000
+ 15454 ms  4ff26ac0: 0x400389ea 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 15455 ms  4ff26ae0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 15455 ms  4ff26b00: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 15456 ms  4ff26b20: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 15456 ms  4ff26b40: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 15456 ms  4ff26b60: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 15457 ms  4ff26b80: 0x00000000 0x00000000 0x00000000 0x00000200 0xbaad5678 0x4ff26a20 0x00000880 0xabba1234
+ 15457 ms  4ff26ba0: 0x00000800 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15458 ms  4ff26bc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15458 ms  4ff26be0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15459 ms  4ff26c00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15459 ms  4ff26c20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15460 ms  4ff26c40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15460 ms  4ff26c60: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15460 ms  4ff26c80: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15461 ms  4ff26ca0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15461 ms  4ff26cc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15462 ms  4ff26ce0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15462 ms  4ff26d00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15463 ms  4ff26d20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15463 ms  4ff26d40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 15464 ms  
+ 15464 ms  
+ 15464 ms  
+ 15464 ms  ELF file SHA256: c503acadf
+ 15464 ms  
+ 15465 ms  Rebooting...
+ 15465 ms  ESP-ROM:esp32p4-eco2-20240710
+ 15466 ms  Build:Jul 10 2024
+ 15467 ms  rst:0xc (SW_CPU_RESET),boot:0x30f (SPI_FAST_FLASH_BOOT)
+ 15467 ms  Core0 Saved PC:0x40031bfa
+ 15467 ms  Core1 Saved PC:0x4ff08a98
+ 15468 ms  SPI mode:DIO, clock div:1
+ 15468 ms  load:0x4ff33ce0,len:0x1174
+ 15468 ms  load:0x4ff29ed0,len:0xccc
+ 15468 ms  load:0x4ff2cbd0,len:0x3540
+ 15468 ms  entry 0x4ff29ed0
+ 16475 ms  [u360gts-p4] Booting... reset_reason=6
+ 16786 ms  [audio] ES8311 + NS4150 ready
+ 16787 ms  [u360gts-p4] Initializing u360gts core...
+ 19735 ms  E (3321) rpc_core: Response not received for [0x15e](Req_GetCoprocessorFwVersion)
+ 19739 ms  [  3340][E][esp32-hal-hosted.c:83] hostedHasUpdate(): Could not get slave firmware version: ESP_FAIL
+ 20523 ms  [wifi] AP u360gts-P4 UP (192.168.50.1)
+ 20572 ms  [wdt] watchdog de la task del loop activo (timeout 10 s)
+ 20572 ms  [u360gts-p4] Ready!
+ 20572 ms  [F16TEST] colgando el loop 12 s (el WDT debe disparar a los 10 s)...
+ 30571 ms  E (17353) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+ 30572 ms  E (17353) task_wdt:  - loopTask (CPU 1)
+ 30576 ms  E (17353) task_wdt: Tasks currently running:
+ 30579 ms  E (17353) task_wdt: CPU 0: IDLE0
+ 30582 ms  E (17353) task_wdt: CPU 1: IDLE1
+ 30585 ms  E (17353) task_wdt: Aborting.
+ 30589 ms  E (17353) task_wdt: Print CPU 1 registers
+ 31214 ms  
+ 31214 ms  
+ 31215 ms  Core  1 register dump:
+ 31215 ms  MEPC    : 0x4ff033da  RA      : 0x4ff033c8  SP      : 0x4ff26960  GP      : 0x4ff14000  
+ 31215 ms  TP      : 0x4ff269c0  T0      : 0x00000000  T1      : 0x4ff03546  T2      : 0x00000000  
+ 31216 ms  S0/FP   : 0x00000000  S1      : 0x4ff20000  A0      : 0x00000000  A1      : 0x00000000  
+ 31216 ms  A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00000000  A5      : 0x3ff06000  
+ 31217 ms  A6      : 0x00000000  A7      : 0x00000000  S2      : 0x00000000  S3      : 0x4ff1c000  
+ 31217 ms  S4      : 0x4ff20000  S5      : 0x00000000  S6      : 0x00000000  S7      : 0x00000000  
+ 31218 ms  S8      : 0x00000000  S9      : 0x00000000  S10     : 0x00000000  S11     : 0x00000000  
+ 31218 ms  T3      : 0x00000000  T4      : 0x00000000  T5      : 0x00000000  T6      : 0x00000000  
+ 31218 ms  MSTATUS : 0x00000000  MTVEC   : 0x4ff20000  MCAUSE  : 0x00000000  MTVAL   : 0x4ff0b93e  
+ 31219 ms  MHARTID : 0x00000000  
+ 31219 ms  
+ 31219 ms  Stack memory:
+ 31219 ms  4ff26960: 0x00000000 0x4ff20000 0x00000000 0x4ff0b93e 0x00000000 0x00000000 0x00000000 0x00000000
+ 31220 ms  4ff26980: 0x00000000 0x00000000 0x00000000 0x4ff09f9c 0x00000000 0x00000000 0x00000000 0x00000000
+ 31220 ms  4ff269a0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31221 ms  4ff269c0: 0x00000000 0x4ff265ec 0x4ff265ec 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5
+ 31221 ms  4ff269e0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xbaad5678 0x18d5990b 0x6b61c16d 0x3374e767 0x102be0a7
+ 31222 ms  4ff26a00: 0xa6b8628f 0x54791491 0xb5a14937 0x25679039 0x9d518538 0x5f88f0a8 0xa67e24bf 0xbd46ce3d
+ 31222 ms  4ff26a20: 0x4ff265dc 0x00000170 0xabba1234 0x00000160 0x4ff268e0 0x00000000 0x4ff1c408 0x4ff2647c
+ 31223 ms  4ff26a40: 0x4ff26a30 0x4ff1c400 0x00000019 0x00000000 0x00000000 0x4ff26a30 0x00000000 0x00000000
+ 31223 ms  4ff26a60: 0x4ff265ec 0x454c4449 0x00000031 0x00000000 0x00000000 0x00000001 0x4ff269e0 0x00000006
+ 31223 ms  4ff26a80: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00d623cd 0x00000000 0x4ff210a4
+ 31224 ms  4ff26aa0: 0x4ff2110c 0x4ff21174 0x00000000 0x00000000 0x00000001 0x00000000 0x00000000 0x00000000
+ 31224 ms  4ff26ac0: 0x400389ea 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 31225 ms  4ff26ae0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 31226 ms  4ff26b00: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 31226 ms  4ff26b20: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 31227 ms  4ff26b40: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 31227 ms  4ff26b60: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 31228 ms  4ff26b80: 0x00000000 0x00000000 0x00000000 0x00000200 0xbaad5678 0x4ff26a20 0x00000880 0xabba1234
+ 31228 ms  4ff26ba0: 0x00000800 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31228 ms  4ff26bc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31229 ms  4ff26be0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31229 ms  4ff26c00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31230 ms  4ff26c20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31230 ms  4ff26c40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31231 ms  4ff26c60: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31231 ms  4ff26c80: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31231 ms  4ff26ca0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31232 ms  4ff26cc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31232 ms  4ff26ce0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31233 ms  4ff26d00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31233 ms  4ff26d20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31234 ms  4ff26d40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 31234 ms  
+ 31234 ms  
+ 31234 ms  
+ 31234 ms  ELF file SHA256: c503acadf
+ 31234 ms  
+ 31235 ms  Rebooting...
+ 31235 ms  ESP-ROM:esp32p4-eco2-20240710
+ 31235 ms  Build:Jul 10 2024
+ 31235 ms  rst:0xc (SW_CPU_RESET),boot:0x30f (SPI_FAST_FLASH_BOOT)
+ 31236 ms  Core0 Saved PC:0x40031bfa
+ 31236 ms  Core1 Saved PC:0x4ff08a98
+ 31236 ms  SPI mode:DIO, clock div:1
+ 31236 ms  load:0x4ff33ce0,len:0x1174
+ 31237 ms  load:0x4ff29ed0,len:0xccc
+ 31237 ms  load:0x4ff2cbd0,len:0x3540
+ 31237 ms  entry 0x4ff29ed0
+ 32245 ms  [u360gts-p4] Booting... reset_reason=6
+ 32556 ms  [audio] ES8311 + NS4150 ready
+ 32556 ms  [u360gts-p4] Initializing u360gts core...
+ 35507 ms  E (3323) rpc_core: Response not received for [0x15e](Req_GetCoprocessorFwVersion)
+ 35511 ms  [  3342][E][esp32-hal-hosted.c:83] hostedHasUpdate(): Could not get slave firmware version: ESP_FAIL
+ 36295 ms  [wifi] AP u360gts-P4 UP (192.168.50.1)
+ 36344 ms  [wdt] watchdog de la task del loop activo (timeout 10 s)
+ 36344 ms  [u360gts-p4] Ready!
+ 36344 ms  [F16TEST] colgando el loop 12 s (el WDT debe disparar a los 10 s)...
+ 46344 ms  E (17357) task_wdt: Task watchdog got triggered. The following tasks/users did not reset the watchdog in time:
+ 46344 ms  E (17357) task_wdt:  - loopTask (CPU 1)
+ 46348 ms  E (17357) task_wdt: Tasks currently running:
+ 46351 ms  E (17357) task_wdt: CPU 0: IDLE0
+ 46354 ms  E (17357) task_wdt: CPU 1: IDLE1
+ 46357 ms  E (17357) task_wdt: Aborting.
+ 46361 ms  E (17357) task_wdt: Print CPU 1 registers
+ 46985 ms  
+ 46985 ms  
+ 46986 ms  Core  1 register dump:
+ 46986 ms  MEPC    : 0x4ff033da  RA      : 0x4ff033c8  SP      : 0x4ff26960  GP      : 0x4ff14000  
+ 46986 ms  TP      : 0x4ff269c0  T0      : 0x00000000  T1      : 0x4ff03546  T2      : 0x00000000  
+ 46987 ms  S0/FP   : 0x00000000  S1      : 0x4ff20000  A0      : 0x00000000  A1      : 0x00000000  
+ 46987 ms  A2      : 0x00000000  A3      : 0x00000000  A4      : 0x00000000  A5      : 0x3ff06000  
+ 46988 ms  A6      : 0x00000000  A7      : 0x00000000  S2      : 0x00000000  S3      : 0x4ff1c000  
+ 46988 ms  S4      : 0x4ff20000  S5      : 0x00000000  S6      : 0x00000000  S7      : 0x00000000  
+ 46989 ms  S8      : 0x00000000  S9      : 0x00000000  S10     : 0x00000000  S11     : 0x00000000  
+ 46989 ms  T3      : 0x00000000  T4      : 0x00000000  T5      : 0x00000000  T6      : 0x00000000  
+ 46990 ms  MSTATUS : 0x00000000  MTVEC   : 0x4ff20000  MCAUSE  : 0x00000000  MTVAL   : 0x4ff0b93e  
+ 46990 ms  MHARTID : 0x00000000  
+ 46990 ms  
+ 46990 ms  Stack memory:
+ 46991 ms  4ff26960: 0x00000000 0x4ff20000 0x00000000 0x4ff0b93e 0x00000000 0x00000000 0x00000000 0x00000000
+ 46991 ms  4ff26980: 0x00000000 0x00000000 0x00000000 0x4ff09f9c 0x00000000 0x00000000 0x00000000 0x00000000
+ 46991 ms  4ff269a0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 46992 ms  4ff269c0: 0x00000000 0x4ff265ec 0x4ff265ec 0x00000000 0x00000000 0x00000000 0xa5a5a5a5 0xa5a5a5a5
+ 46992 ms  4ff269e0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xbaad5678 0x18d5990b 0x6b61c16d 0x3374e767 0x102be0a7
+ 46993 ms  4ff26a00: 0xa6b8628f 0x54791491 0xb5a14937 0x25679039 0x9d518538 0x5f88f0a8 0xa67e24bf 0xbd46ce3d
+ 46993 ms  4ff26a20: 0x4ff265dc 0x00000170 0xabba1234 0x00000160 0x4ff268e0 0x00000000 0x4ff1c408 0x4ff2647c
+ 46994 ms  4ff26a40: 0x4ff26a30 0x4ff1c400 0x00000019 0x00000000 0x00000000 0x4ff26a30 0x00000000 0x00000000
+ 46994 ms  4ff26a60: 0x4ff265ec 0x454c4449 0x00000031 0x00000000 0x00000000 0x00000001 0x4ff269e0 0x00000006
+ 46994 ms  4ff26a80: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00d62914 0x00000000 0x4ff210a4
+ 46995 ms  4ff26aa0: 0x4ff2110c 0x4ff21174 0x00000000 0x00000000 0x00000001 0x00000000 0x00000000 0x00000000
+ 46995 ms  4ff26ac0: 0x400389ea 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 46996 ms  4ff26ae0: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 46996 ms  4ff26b00: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 46996 ms  4ff26b20: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 46997 ms  4ff26b40: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 46997 ms  4ff26b60: 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 0x00000000
+ 46998 ms  4ff26b80: 0x00000000 0x00000000 0x00000000 0x00000200 0xbaad5678 0x4ff26a20 0x00000880 0xabba1234
+ 46998 ms  4ff26ba0: 0x00000800 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 46999 ms  4ff26bc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 46999 ms  4ff26be0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 46999 ms  4ff26c00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47000 ms  4ff26c20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47000 ms  4ff26c40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47001 ms  4ff26c60: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47001 ms  4ff26c80: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47001 ms  4ff26ca0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47002 ms  4ff26cc0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47002 ms  4ff26ce0: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47003 ms  4ff26d00: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47003 ms  4ff26d20: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47004 ms  4ff26d40: 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5 0xa5a5a5a5
+ 47004 ms  
+ 47004 ms  
+ 47004 ms  
+ 47005 ms  ELF file SHA256: c503acadf
+ 47005 ms  
+ 47005 ms  Rebooting...
+ 47005 ms  ESP-ROM:esp32p4-eco2-20240710
+ 47005 ms  Build:Jul 10 2024
+ 47006 ms  rst:0xc (SW_CPU_RESET),boot:0x30f (SPI_FAST_FLASH_BOOT)
+ 47006 ms  Core0 Saved PC:0x40031bfa
+ 47006 ms  Core1 Saved PC:0x4ff08a98
+ 47006 ms  SPI mode:DIO, clock div:1
+ 47007 ms  load:0x4ff33ce0,len:0x1174
+ 47007 ms  load:0x4ff29ed0,len:0xccc
+ 47007 ms  load:0x4ff2cbd0,len:0x3540
+ 47007 ms  entry 0x4ff29ed0
+ 48015 ms  [u360gts-p4] Booting... reset_reason=6
+ 48327 ms  [audio] ES8311 + NS4150 ready
+ 48328 ms  [u360gts-p4] Initializing u360gts core...
+ 48431 ms  E (467) u360gts: BOOT-LOOP por WDT: 3 reinicios consecutivos por watchdog. El sistema se detiene con feedback (log + parpadeo LED0). Corrige la causa (p.ej. reflash o revisar que el loop no se cuelgue) y vuelve a alimentar.
+ 48434 ms  E (476) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 48934 ms  E (980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 49434 ms  E (1480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 49934 ms  E (1980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 50434 ms  E (2480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 50933 ms  E (2980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 51434 ms  E (3480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 51934 ms  E (3980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 52434 ms  E (4480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 52934 ms  E (4980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 53434 ms  E (5480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 53934 ms  E (5980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 54434 ms  E (6480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 54934 ms  E (6980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 55434 ms  E (7480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 55934 ms  E (7980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 56434 ms  E (8480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 56933 ms  E (8980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 57434 ms  E (9480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 57933 ms  E (9980) u360gts: BOOT-LOOP por WDT (3 consecutivos)
+ 58434 ms  E (10480) u360gts: BOOT-LOOP por WDT (3 consecutivos)
