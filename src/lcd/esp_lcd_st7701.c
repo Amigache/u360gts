@@ -23,12 +23,9 @@ esp_err_t esp_lcd_new_panel_st7701(const esp_lcd_panel_io_handle_t io, const esp
 
     esp_err_t ret = ESP_ERR_NOT_SUPPORTED;
 
-#if SOC_LCD_RGB_SUPPORTED
-    if (!vendor_config->flags.use_mipi_interface) {
-        ret = esp_lcd_new_panel_st7701_rgb(io, panel_dev_config, ret_panel);
-    }
-#endif
-
+    // Fase 12: only the MIPI path remains (the project's panel is MIPI-DSI
+    // and st7701_lcd.cpp always sets use_mipi_interface=1). The RGB branch
+    // and esp_lcd_st7701_rgb.c have been removed.
 #if SOC_MIPI_DSI_SUPPORTED
     if (vendor_config->flags.use_mipi_interface) {
         ret = esp_lcd_new_panel_st7701_mipi(io, panel_dev_config, ret_panel);

@@ -25,19 +25,8 @@ extern "C" {
 #define ST7701_CMD_CN2_BIT          (1 << 4)
 #define ST7701_CMD_BKxSEL_BK0       (0x00)
 
-#if SOC_LCD_RGB_SUPPORTED
-/**
- * @brief  Initialize ST7701 LCD panel with RGB interface
- *
- * @param[in]  io LCD panel IO handle
- * @param[in]  panel_dev_config LCD panel device configuration
- * @param[out] ret_panel LCD panel handle
- * @return
- *      - ESP_OK:    Success
- *      - Otherwise: Fail
- */
-esp_err_t esp_lcd_new_panel_st7701_rgb(const esp_lcd_panel_io_handle_t io, const esp_lcd_panel_dev_config_t *panel_dev_config, esp_lcd_panel_handle_t *ret_panel);
-#endif
+// Fase 12: RGB interface declaration removed (MIPI-only project;
+// esp_lcd_st7701_rgb.c is no longer compiled).
 
 #if SOC_MIPI_DSI_SUPPORTED
 /**
