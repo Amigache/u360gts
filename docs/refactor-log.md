@@ -429,3 +429,114 @@ upload + arranque OK ✓.
 
 **Siguiente fase:** Fase 6 — Robustez runtime I (failureMode, Serial0,
 blinkLeds, delay de batería).
+
+### Fase 6 — Robustez runtime I (failureMode, Serial0, blinkLeds, delay batería) — COMPLETADA (17/12/2026)
+
+**Objetivo:** eliminar los modos de fallo que congelan o bloquean el lazo de
+control. Ejecutada con 4 sub-commits (compilar + flashear + captura de
+arranque tras cada uno), más el punto 5 (WDT) diferido por defecto según el
+plan.
+
+**Cambios (sub-commits):**
+
+1. **`6cb5a10` (6.1) — `failureMode`** (`src/drivers_esp32p4/system_esp32p4.c`):
+   el `while(1) vTaskDelay(200)` silencioso se sustituye por: log del motivo
+   (`ESP_LOGE`, tabla `FAILURE_MODE_NAMES` con los 7 valores de
+   `failureMode_e`), contador de fallos consecutivos en NVS (namespace
+   `"u360gts"`, clave `fail_count`, mismo namespace que
+   `eeprom_nvs_esp32p4.c`) y `esp_restart()`. Tras **3 fallos consecutivos**
+   se queda en un loop de error **con feedback** (log periodico + parpadeo de
+   LED0 GPIO 52 configurado localmente, porque `readEEPROM` puede fallar
+   antes de `ledInit()`). El contador se limpia al completar el arranque
+   (`src/main.cpp`, al final de `setup()`).
+   *Desviación del plan documentada:* el plan proponía "más de 3 reinicios en
+   <60 s"; en el punto del arranque donde corre `failureMode` no hay reloj de
+   tiempo real (sin SNTP/RTC) → se usa contador de fallos consecutivos
+   (equivalente funcional: se limpia en cada arranque completado con éxito).
+   *Llamadores revisados (no editados):* `config.c:1077` (`readEEPROM`,
+   contenido EEPROM inválido) y `config.c:1135,1169` (`writeEEPROM`,
+   `FAILURE_FLASH_WRITE_FAILED`; :1169 está en la rama `#else` no-ESP32P4,
+   muerta en este target). `failureMode` loguea el motivo él mismo, no
+   requiere cambios en los llamadores. NVS ya está inicializado en las rutas
+   reales (`esp32_nvs_load/save` preceden a los 3 llamadores); si `nvs_open`
+   fallara, el código degrada a reinicio simple sin escribir flash.
+   *Ruta no ejecitada en hardware:* inyectar un fallo de EEPROM/flash
+   requiere CLI (TCP 23, inalcanzable desde la máquina de desarrollo) → la
+   lógica se revisó estáticamente; el arranque normal no dispara
+   `failureMode` (verificado: sin líneas "FALLO CRITICO" en el log).
+2. **`ed8605f` (6.2) — `Serial0.setTxTimeoutMs(0)`: SIN APLICACIÓN (premisa
+   del plan errónea, documentada en `main.cpp`):** el método pertenece a la
+   clase CDC (`Serial` = HWCDC, ya protegido desde el baseline en
+   `main.cpp:23-24`); el `HardwareSerial` de este core NO tiene
+   `setTxTimeoutMs` (compilación lo prueba; solo tiene `setRxTimeout`). Su TX
+   (`uart_write_bytes`) es una UART física que se drena a la baudrate sin
+   depender del host — el bloqueo está acotado a la FIFO (~11 ms a 115200).
+   Evidencia adicional: la línea de arranque exclusiva de `Serial0`
+   ("Ready! (CLI: send RRR)") nunca llega a COM49 → COM49 es la ruta CDC,
+   ya cubierta. Sin cambio de código (solo comentario).
+3. **`8c31884` (6.3) — `blinkLeds` no bloqueante** (`tracker/main.c`):
+   máquina de estados con `millis()` (`ledBlinkHalfCyclesLeft`/
+   `ledBlinkNextToggleMs`/`ledBlinkLit`, semiperiodos de 250 ms con comparación
+   anti-desbordamiento `(int32_t)(millis() - next) < 0`), procesada desde
+   `tracker_loop` (`updateLedBlinks()`). Únicamente llamador:
+   `tracker_setup` (:367, `blinkLeds(3)`) — verificado que nada después
+   depende del estado de los LEDs. **LED0 es real** (GPIO 52,
+   `target.h:41-45`); LED1 no está definido en este target (macros no-op,
+   se mantienen por simetría con el original). Efecto medido: el arranque
+   ahorra los 1,5 s del parpadeo síncrono (timestamp `rpc_core` del log:
+   5020 → 3521 ms).
+4. **`ed7a88d` (6.4) — `updateBattery` sin `delay`** (`sensors/battery.c`):
+   el `delay(VBATTERY_STABLE_DELAY)` (40 ms) se sustituye por cálculo de
+   celdas **diferido**: en la transición de conexión se marca
+   `batteryStabiliseDueMs = millis() + 40`; el cálculo (lectura fresca +
+   celdas + voltajes de warning/critical) se ejecuta en la primera llamada
+   posterior a la ventana, con guardas `batteryState == BATTERY_OK` y
+   cancelación en la transición de desconexión. *Matiz vs el plan:* el delay
+   original SOLO se activaba en la transición de conexión de la batería (no
+   en cada iteración, como sugería el plan); `updateBattery` ya estaba
+   throttleado por `VBATINTERVAL` (21000 µs ≈ 21 ms, `tracker/main.c:274`) —
+   la resolución del diferido es sobrada para una ventana de 40 ms.
+   Criterio de aceptación "updateBattery sin delay": cumplido (las 2
+   coincidencias restantes de "delay(" en el fichero son comentarios).
+5. **6.5 WDT — DIFERIDO (decisión por defecto del plan):** se pospone a la
+   fase 15. Tras 6.1-6.4 el lazo no tiene bloqueos conocidos, pero el WDT
+   requiere habilitarse solo al final del `setup()` y probarse con calma
+   (riesgo de boot-loop con inits largos); sin observabilidad runtime
+   suficiente en este entorno (CLI inalcanzable) no es seguro activarlo.
+
+**Tests:**
+- T2: clean build SUCCESS (47 s) tras los 4 sub-commits.
+- T3: **229 → 229 warnings** (sin cambios; 0 "multiple common", 0
+  "implicit declaration"). Evidencia: `docs/refactor/fase6-build.log`.
+- T4: RAM 54.780 B (+8 B: estáticos de blinkLeds y batteryStabiliseDueMs),
+  flash 1.172.826 B (+1.398 B: tabla de nombres + código NVS/error-loop +
+  máquina de estados + diferido de batería), bin 1.202.032 B (+1.536 B).
+  Ninguna métrica disminuye de forma sospechosa.
+- T5: flasqueo + arranque tras CADA sub-paso (6.1, 6.3, 6.4; 6.2 es solo
+  comentario): log idéntico al baseline en los 3 (359 chars). Evidencia:
+  `docs/refactor/fase6-boot.log` (captura final; binario del clean build
+  idéntico al de la imagen flasheada).
+- T6: CLI por USB inalcanzable (solo TCP 23, fuera de la red de desarrollo)
+  → no verificable; el HUD/servos no tienen cambios de comportamiento
+  esperables (failureMode no se dispara en arranque normal; blinkLeds y el
+  diferido de batería no tocan lazo de control salvo el parpadeo de LED0,
+  que ahora ocurre en background). Ruta de error de failureMode no
+  inyectable sin hardware/CLI (ver 6.1).
+
+**Warnings antes/después:** 229 → 229.
+
+**Incidencias:** (1) El sub-paso 6.2 falló al compilar: `HardwareSerial` no
+tiene `setTxTimeoutMs` en este core → investigación del core
+(`HardwareSerial.cpp` → `uartWriteBuf` → `uart_write_bytes`) y
+documentación de la premisa errónea del plan en `main.cpp` (commit solo de
+comentario). (2) Los timestamps de `rpc_core` en el log de arranque cambiaron
+(5020 → 3521 ms) tras 6.3 — esperado, es el ahorro del parpadeo bloqueante.
+
+**Aceptación (plan §Fase 6):** build SUCCESS ✓; arranque OK ✓; ningún
+`while(1)` silencioso en `failureMode` ✓ (loop de error con feedback tras 3
+fallos); `updateBattery` sin `delay` ✓. CLI responsive: no verificable (sin
+acceso a la CLI) — documentado.
+
+**Siguiente fase:** Fase 7 — Robustez runtime II: pines LCD + I2C 400 kHz.
+Recordar: antes de la Fase 8 hay que consultar al usuario las decisiones
+D1-D4 (plan §4).
