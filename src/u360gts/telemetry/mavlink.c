@@ -85,8 +85,6 @@ static void serializeMAVLINK(void){
 }
 
 void sendMavlinkAttitude() {
-//uint8_t system_id, uint8_t component_id, mavlink_message_t* msg, uint32_t time_boot_ms, float roll, float pitch, float yaw, float rollspeed, float pitchspeed, float yawspeed
-  //mavlink_msg_attitude_pack (100, 200, &msg, 0, telemetry_roll, telemetry_pitch, telemetry_yaw, 0.0, 0.0, 0.0);
   mavlink_msg_attitude_pack (100, 200, &msg, 0, telemetry_roll, telemetry_pitch, radians(telemetry_course), 0.0, 0.0, 0.0);
   len = mavlink_msg_to_send_buffer(mavlink_buf, &msg);
 }
@@ -97,27 +95,19 @@ void sendMavlinkGpsCoord() {
 	else
 		sats = telemetry_sats;
 
-	//uint8_t system_id, uint8_t component_id, mavlink_message_t* msg, uint64_t time_usec, uint8_t fix_type, int32_t lat, int32_t lon, int32_t alt, uint16_t eph, uint16_t epv, uint16_t vel, uint16_t cog, uint8_t satellites_visible
 	mavlink_msg_gps_raw_int_pack (100, 200, &msg, 0, gpsStatus, targetPosition.lat*10, targetPosition.lon*10, ((int32_t)targetPosition.alt)*1000, 0, 0, telemetry_speed, 0, (uint8_t)sats,0,0,0,0,0,0);
-	//mavlink_msg_gps_raw_int_pack (100, 200, &msg, 0, gpsStatus, 471234500, 81234500, 1000, 0, 0, vgnd, 0, telemetry_sats);
 	len = mavlink_msg_to_send_buffer(mavlink_buf, &msg);
 }
 void sendMavlinkGpsCoord2() {
-	//lon = 81234500;
-	//lat = 471234500;
-	//uint8_t system_id, uint8_t component_id, mavlink_message_t* msg,uint32_t time_boot_ms, int32_t lat, int32_t lon, int32_t alt, int32_t relative_alt, int16_t vx, int16_t vy, int16_t vz, uint16_t hdg
 	mavlink_msg_global_position_int_pack(100, 200, &msg, 0, targetPosition.lat*10, targetPosition.lon*10, ((int32_t)targetPosition.alt)*1000, ((int32_t)targetPosition.alt)*1000, 0, 0, 0, (uint16_t)telemetry_course);
-	//mavlink_msg_global_position_int_pack (100, 200, &msg, 0, 471234500, 81234500, 1000, targetPosition.alt, 0, 0, 0, 0);
 	len = mavlink_msg_to_send_buffer(mavlink_buf, &msg);
 }
 
 void sendMavlinkHeartBeat() {
-	//uint8_t system_id, uint8_t component_id, mavlink_message_t* msg,uint8_t type, uint8_t autopilot, uint8_t base_mode, uint32_t custom_mode, uint8_t system_status
 	mavlink_msg_heartbeat_pack (100, 200, &msg, 1, 1, 1, apmMode, 1);
 	len = mavlink_msg_to_send_buffer(mavlink_buf, &msg);
 }
 void sendMavlinkParam() {
-	//uint8_t system_id, uint8_t component_id, mavlink_message_t* msg, const char *param_id, float param_value, uint8_t param_type, uint16_t param_count, uint16_t param_index
 	mavlink_msg_param_value_pack (100, 200, &msg, "TKOFF_FLAP_PCNT", 0.0, 2, 1, 1);
 	len = mavlink_msg_to_send_buffer(mavlink_buf, &msg);
 }
