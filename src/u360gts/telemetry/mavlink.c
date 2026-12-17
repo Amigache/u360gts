@@ -52,7 +52,7 @@ static telemetryConfig_t *telemetryConfig;
 static bool mavlinkTelemetryEnabled =  false;
 static portSharing_e mavlinkPortSharing;
 
-bool MAVLIN_TELEMETRY_FIX=false;
+bool MAVLINK_TELEMETRY_FIX=false;
 uint8_t mavlinkParamIdx=0;
 
 extern bool trackingStarted;
@@ -213,17 +213,17 @@ void handleMAVLINKTelemetry(void)
 	cycleNum++;
 
     if(!homeSet && !trackingStarted) {
-    	MAVLIN_TELEMETRY_FIX=false;
+    	MAVLINK_TELEMETRY_FIX=false;
     	return;
     }
 
-    if(homeSet && !trackingStarted && !MAVLIN_TELEMETRY_FIX) {
-    	MAVLIN_TELEMETRY_FIX=true;
+    if(homeSet && !trackingStarted && !MAVLINK_TELEMETRY_FIX) {
+    	MAVLINK_TELEMETRY_FIX=true;
     	return;
     }
 
 
-	if(MAVLIN_TELEMETRY_FIX) {
+	if(MAVLINK_TELEMETRY_FIX) {
 		mavlinkParamIdx++;
 		// Sent every 100 ms and stops sending at 1000 ms
 		if((mavlinkParamIdx % 5) == 0) {
