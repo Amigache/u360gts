@@ -15,6 +15,12 @@
  * along with Cleanflight.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+/*
+ * MSP es solo-TX en este firmware: la ruta RX (mspInit, mspProcess,
+ * rxMsp*, processInCommand) fue eliminada en la refactorizacion (Fase 8,
+ * decision D2a). Ver seccion 5.15 de la auditoria y docs/refactor-log.md.
+ */
+
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>

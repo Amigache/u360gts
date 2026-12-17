@@ -665,3 +665,127 @@ opciones recomendadas:
 
 **Siguiente fase:** Fase 8 — Decisiones MSP-RX y batería (decisiones ya
 tomadas; ejecutar según plan §Fase 8).
+
+### Fase 8 — Decisiones MSP-RX y batería — COMPLETADA (17/12/2026)
+
+Ejecutada con 3 sub-commits de código (8.1 MSP-RX en `serial_msp.c`, 8.2
+`rx/msp.*`, 8.3 batería) más el commit de documentación/evidencias (8.4).
+Decisiones D1-D4 ya confirmadas por el usuario (sección anterior): las cuatro
+en opción recomendada.
+
+**Commits:**
+- `47720d4` — 8.1: cadena RX muerta de `serial_msp.c` fuera (MSP solo-TX).
+- `31cec39` — 8.2: `rx/msp.c` + `rx/msp.h` eliminados.
+- `a7f1cae` — 8.3: monitoreo de batería bajo `#ifdef BATTERY_MONITOR`.
+- (siguiente) — 8.4: documentación, evidencias y tag `fase-8-fin`.
+
+**Cambios:**
+
+1. **8.1 — `io/serial_msp.c` solo-TX (decisión D2a):** eliminada la cadena RX
+   muerta (~692 líneas; el fichero pasa de 1.959 a 1.265): `mspInit`, ambas
+   versiones de `mspProcess`, `processInCommand`, `mspProcessReceivedCommand`,
+   `mspProcessReceivedData`, `headSerialError`, `read16`/`read32`,
+   `findBoxByPermenantId` y los `rxMsp*`; eliminadas `motor_disarmed` e
+   `isRebootScheduled`; quitado el `#include "rx/msp.h"`; limpiadas las
+   declaraciones muertas de `serial_msp.h`; eliminadas las llamadas
+   comentadas a `mspProcess()` de `io/serial.c` (`handleSerial` queda effectively
+   como estaba: rama CLI + nota de la decisión). **Verificación previa
+   (re-confirmation exigida por el plan):** `nm firmware.elf` + grep en todo
+   el árbol — ninguno de los símbolos eliminados tenía llamador vivo; las
+   rutas de entrada (`SERIAL_RX` en `serial.c`, `rx_process` en `rx.c`) ya
+   estaban comentadas o muertas. **Conservados** (exigencia del plan):
+   `sendMspTelemetry` (TX vivo), `mspSetTelemetryPort`,
+   `mspReleasePortIfAllocated`, `processOutCommand`. También se conservan
+   `mspAllocateSerialPorts` + `extern trackerSerial` porque
+   `blackbox/blackbox_io.c:590` aún los referencia (blackbox es subsistema
+   muerto gc'd del ELF, se retirará en fase posterior; quitarlos ahora
+   arriesgaría un error de enlace). Cabecera de `serial_msp.c` documenta la
+   decisión con cita a la auditoría §5.15.
+2. **8.2 — `rx/msp.c` + `rx/msp.h` eliminados (decisión D2a):** 73 líneas de
+   RX MSP (símbolos `rxMsp*` ya ausentes del ELF). Includes de
+   `rx/msp.h` quitados de `rx/rx.c`, `blackbox/blackbox.c`,
+   `blackbox/blackbox_io.c` y `telemetry/smartport.c` (ninguno usaba las
+   declaraciones del header); eliminado el prototipo suelto de `rxMspInit` en
+   `rx.c`; los dos bloques comentados que referenciaban `rxMspInit`/
+   `rxMspFrameComplete` sustituidos por notas de la decisión — el código vivo
+   interleaved (`rxRefreshRate`/`rxPwmInit` e `isPPMDataBeingReceived`) queda
+   intacto y el bloque PARALLEL_PWM comentado (ajeno a MSP) no se toca.
+3. **8.3 — batería bajo `#ifdef BATTERY_MONITOR` (decisión D1a):** el cuerpo
+   del monitoreo en `sensors/battery.c` (`updateBatteryVoltage`,
+   `updateBattery`, defines `VBATTERY_STABLE_DELAY`/`VBATT_HYSTERESIS` y los
+   estáticos de uso exclusivo `lowpassFilter`/`batteryStabiliseDueMs` —
+   movidos dentro del guard para no generar warnings "defined but not
+   used") queda tras `#ifdef BATTERY_MONITOR` (no definido). `#else`: stub
+   no-op de `updateBattery` — opción explícita del plan ("dejar stubs que no
+   bloqueen"), por lo que `updateBatteryStatus` (`tracker/main.c:862`) y el
+   lazo no requieren cambios ni gates adicionales. **`batteryInit` sigue
+   activo:** `batteryConfig` queda válido y las globales
+   `vbat`/`amperage`/`mAhDrawn`/`batteryCellCount` NO se gatean porque las
+   consumen lectores vivos: MSP_ANALOG (`serial_msp.c`), `io/display.c`
+   (página de batería), `serial_cli.c`, `frsky.c`, `hott.c`, `ledstrip.c`.
+4. **`updateRSSI` conservado (paso 3 del plan D1a):** vive en `rx/rx.c`, no
+   en `battery.c`. `updateRSSIPWM` lee `rcData` (independiente del ADC);
+   `updateRSSIADC` ya estaba inerte bajo `#ifndef USE_ADC` (`USE_ADC` no se
+   define en este target) — documentado, sin cambios necesarios.
+
+**Tests:**
+- T1 (grep/nm): las únicas referencias supervivientes a `mspInit`/
+  `mspProcess`/`rxMsp*`/`processInCommand`/`headSerialError`/
+  `findBoxByPermenantId` son comentarios que documentan la decisión
+  (`serial.c:407`, `serial_msp.c:19-21`, `serial_msp.h:27`, `rx.c:330`);
+  cero `#include "rx/msp.h"`; `rx/msp.c`+`rx/msp.h` borrados;
+  `BATTERY_MONITOR` NO definido en `platformio.ini`.
+- T2: clean build SUCCESS en 48,0 s; tras el comentario final de cabecera,
+  rebuild incremental SUCCESS en 11,7 s (métricas idénticas).
+- T3: **229 → 229 warnings** (sin cambios). Desglose: 192
+  `command-line option '-Wno-*'` (→ Fase 11) + 30
+  `-Waddress-of-packed-member` MAVLink generado (→ Fase 12) + 7 restantes
+  (3 `redefined` → Fase 14; 2 `-Wvolatile` + 2 `-Wdiscarded-qualifiers` →
+  Fase 11). "multiple common"/"multiple definition"/"implicit declaration":
+  **0**. Ningún warning nuevo en los ficheros de la fase (`serial_msp.c`,
+  `rx.c`, `battery.c`, `serial.c`, blackbox, smartport): los 6 avisos
+  "battery" del log son del header generado `mavlink_msg_battery_status.h`
+  (preexistentes). Evidencia: `docs/refactor/fase8-build.log`.
+- T4: RAM 16,7 % (54.612 B, **−168 B** desde Fase 6/7: −16 B en 8.1, −152 B
+  en 8.3); flash 89,3 % (1.170.470 B, **−2.352 B**: −546 B en 8.1, −1.806 B
+  en 8.3, 8.2 sin cambio); `firmware.bin` 1.199.680 B (**−2.352 B**). La
+  reducción la explica código real que antes vivía en el binario: `updateBattery`
+  era vivo (llamada vía `updateBatteryStatus`) y pasa a no-op stub en 8.3; en
+  8.1 parte de lo eliminado tampoco estaba gc'd (el RX de `rx/msp.c` sí lo
+  estaba: 8.2 no cambió métricas). Desglose exacto por sub-elemento no
+  reconstruido (mismo criterio que Fase 4). Ninguna métrica crece.
+- T5: flasqueo SUCCESS en 36,4 s (1.199.680 B escritos, hash verificado —
+  coincide con `firmware.bin`); tras el hard reset, arranque completo con las
+  7 líneas del baseline (las 5 esperadas del plan §3.3 + las 2 de ruido
+  benigno del coprocesador P4, timestamp `rpc_core` 3520 ms como desde
+  Fase 6). Evidencia: `docs/refactor/fase8-boot.log`.
+- T6: TX de telemetría MSP intacto (verificado estáticamente:
+  `sendMspTelemetry` y su ruta de puertos no se tocaron); HUD sin crash por
+  batería (`updateBattery` es no-op; la página de batería del display lee
+  `vbat` = 0, igual que hoy en la práctica porque FEATURE_VBAT no está
+  activo); CLI no verificable (TCP 23 inalcanzable desde la máquina de
+  desarrollo). Validación hardware pendiente junto con T6(b) de Fase 7.
+
+**Warnings antes/después:** 229 → 229.
+
+**Incidencias:** (1) La cita de auditoría del comentario de cabecera de
+`serial_msp.c` se escribió como §5.14 y se corrigió a §5.15 (§5.14 es
+batería, §5.15 es MSP-RX) antes del commit de cierre. (2) El primer intento
+de flasqueo de la fase quedó huérfano por un reinicio de sesión (esptool
+esperando sync, matado a mano); el relanzamiento falló con
+`UnicodeEncodeError` (codepage cp1252 al imprimir por pipe) → se resolvó con
+`PYTHONIOENCODING=utf-8` + `chcp 65001`; upload SUCCESS en 36,4 s. **Para
+fases futuras: flashear siempre con esas dos variables de codificación.**
+(3) Abrir COM49 con DTR/RTS assertados resetea el P4 hacia el modo download
+(sin salida de arranque; solo se ve el banner del coprocesador C6
+"Build:Jul 10 2024", que no es del firmware u360gts — no hay esa cadena en
+`src/`); un `esptool --after hard-reset` lo deja arrancando con normalidad.
+Artefacto del método de captura, no una regresión.
+
+**Aceptación (plan §Fase 8):** build SUCCESS ✓; decisiones D1/D2 aplicadas y
+documentadas ✓ (código + esta entrada); upload + arranque OK ✓; TX de
+telemetría intacto ✓ (estáticamente; validación hardware pendiente).
+
+**Siguiente fase:** Fase 9 — Código muerto del núcleo (tracker/, flight/,
+common/). Recordatorio del plan: re-verificar `GPS_set_next_wp` (la llamada
+viva señalada estaba en `serial_msp.c:1595`, zona tocada en 8.1).
