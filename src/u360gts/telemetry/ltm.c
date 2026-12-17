@@ -93,8 +93,6 @@ extern int16_t telemetry_voltage;
 #define LTM_CYCLETIME   100
 
 static telemetryConfig_t *telemetryConfig;
-static bool nmeaTelemetryEnabled =  false;
-static portSharing_e nmeaPortSharing;
 
 bool LTM_TELEMETRY_FIX = false;
 extern bool trackingStarted;
@@ -212,7 +210,6 @@ static void ltm_aframe()
 {
 	uint16_t pitch = 0;
 	uint16_t roll = 0;
-	uint16_t yaw = 0;
 
     ltm_initialise_packet('A');
     ltm_serialise_16(DECIDEGREES_TO_DEGREES(pitch));

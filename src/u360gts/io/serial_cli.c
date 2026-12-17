@@ -361,9 +361,11 @@ static const char * const lookupTablePidController[] = {
     "MW23", "MWREWRITE", "LUX"
 };
 
+#ifdef BLACKBOX
 static const char * const lookupTableBlackboxDevice[] = {
     "SERIAL", "SPIFLASH"
 };
+#endif
 
 static const char * const lookupTableSerialRX[] = {
     "SPEK1024",
@@ -2497,7 +2499,6 @@ static void cliDumpTracker() {
 	cliPrint("\r\n\r\n# feature\r\n");
 
 	unsigned int i;
-	char buf[16];
 	uint32_t mask;
 	mask = featureMask();
 	for (i = 0; ; i++) { // disable all feature first

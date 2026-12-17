@@ -35,7 +35,9 @@
 #define EXAMPLE_PIN_NUM_BK_LIGHT LCD_LED
 #define LCD_LEDC_CH         LEDC_CHANNEL_0
 
-static const char *TAG = "example";
+// Consumed only by the ESP_LOGI() calls below, which the framework's log
+// configuration expands into no-ops; maybe_unused documents that condition.
+[[maybe_unused]] static const char *TAG = "example";
 esp_lcd_panel_handle_t panel_handle = NULL;
 esp_lcd_panel_io_handle_t io_handle = NULL;
 

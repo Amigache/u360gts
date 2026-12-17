@@ -1007,10 +1007,6 @@ void writeEEPROM(void)
     // Generate compile time error if the config does not fit in the reserved area of flash.
     BUILD_BUG_ON(sizeof(master_t) > FLASH_TO_RESERVE_FOR_CONFIG);
 
-    FLASH_Status status = 0;
-    uint32_t wordOffset;
-    int8_t attemptsRemaining = 3;
-
     suspendRxSignal();
 
     // prepare checksum/version constants
@@ -1027,6 +1023,10 @@ void writeEEPROM(void)
         failureMode(FAILURE_FLASH_WRITE_FAILED);
     }
 #else
+    FLASH_Status status = 0;
+    uint32_t wordOffset;
+    int8_t attemptsRemaining = 3;
+
     // write it
     FLASH_Unlock();
     while (attemptsRemaining--) {

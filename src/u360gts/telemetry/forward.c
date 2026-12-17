@@ -50,11 +50,6 @@ static telemetryConfig_t *telemetryConfig;
 static bool forwardTelemetryEnabled =  false;
 static portSharing_e forwardPortSharing;
 
-#define CYCLETIME             125
-
-static uint32_t lastCycleTime = 0;
-static uint8_t cycleNum = 0;
-
 void initForwardTelemetry(telemetryConfig_t *initialTelemetryConfig)
 {
     telemetryConfig = initialTelemetryConfig;

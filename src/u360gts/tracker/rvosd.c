@@ -72,7 +72,6 @@ uint16_t checksum_read = 0;
 
 //data needed to buffer
 int16_t alttemp;
-static int16_t alt; // Fase 4: unused in this file; was colliding with frskyd/frskyx/tracker-mfd
 int8_t altsign;
 
 uint16_t rvosd_headingtemp;
@@ -87,7 +86,6 @@ uint32_t rvosd_lon_ap;
 uint8_t satstemp;
 int32_t lat = 0;
 int32_t lon = 0;
-static uint8_t sats = 0; // Fase 4: unused in this file; was overriding the frskyd common
 
 uint8_t rvosd_data_index = 0;
 uint8_t frame_started = 0;
