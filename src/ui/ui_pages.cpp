@@ -315,8 +315,8 @@ void ui_update_menu_page(void)
 // Pagina SETTINGS / CFG (port de render_cfg_page de hud.cpp).
 // Geometria: OFF- {16,56,92,76}, panel offset {116,56,176,76}, OFF+
 // {300,56,92,76}, BAUD {16,144,376,64}, toggles {16,220,182,64} /
-// {210,220,182,64} / {16,296,182,64} / {210,296,182,64}, AP {408,56,182,68},
-// TX {602,56,182,68}, FLIP {408,136,376,60}, caja wifi/udp {408,210,376,150},
+// {210,220,182,64} / {16,296,182,64} / {210,296,182,64}, AP {408,56,182,76},
+// TX {602,56,182,76}, FLIP {408,136,376,60}, caja wifi/udp {408,210,376,150},
 // BACK {16,376,376,88}, SAVE {408,376,376,88}.
 // ---------------------------------------------------------------------------
 
@@ -513,9 +513,12 @@ void ui_build_cfg_page(void)
                                cfg_toggle_accent(FEATURE_AUTODETECT), cfg_auto_cb, nullptr);
 
     // Columna derecha: AP, TX power, rotar pantalla
-    cfgBtnAp = ui_make_button(scr, "AP: OFF", 408, 56, 182, 68,
+    // AP/TX a alto 76 (pedido del usuario post-port): misma altura que la
+    // fila OFF-/OFF+ de la columna izquierda, para que las filas de ambas
+    // columnas terminen alineadas (y=132). El hud.cpp original usaba 68.
+    cfgBtnAp = ui_make_button(scr, "AP: OFF", 408, 56, 182, 76,
                               C565(C_BORDER), cfg_ap_cb, nullptr);
-    cfgBtnTx = ui_make_button(scr, "TX 0.0dBm", 602, 56, 182, 68,
+    cfgBtnTx = ui_make_button(scr, "TX 0.0dBm", 602, 56, 182, 76,
                               C565(C_AMBER), cfg_tx_cb, nullptr);
     cfgBtnFlip = ui_make_button(scr, "ROTAR PANTALLA 180", 408, 136, 376, 60,
                                 C565(C_CYAN), cfg_flip_cb, nullptr);
