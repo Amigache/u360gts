@@ -78,11 +78,11 @@ typedef enum {
     PAGE_CFG = 4,
 } hud_page_t;
 
-// u360gts features_e values (config/config.h is not C++-safe: it defines globals)
-#define HUD_FEAT_EASING     (1u << 9)
-#define HUD_FEAT_NOPID      (1u << 10)
-#define HUD_FEAT_EPS        (1u << 12)
-#define HUD_FEAT_AUTODETECT (1u << 14)
+// Fase 14 (P2-18 bis): fuera los #define HUD_FEAT_* (duplicaban los valores
+// de features_e de config/config.h). config.h es C++-safe (pragma once, solo
+// stdint/stdbool + enum/extern/prototipos) y llega a este fichero via
+// tracker/defines.h; los toggles usan ahora FEATURE_EASING/NOPID/EPS/
+// AUTODETECT directamente.
 
 static hud_page_t currentPage = PAGE_HUD;
 static bool wasTouched = false;
@@ -670,10 +670,10 @@ static void render_cfg_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
         else if (oMinus) { trigger_flash(41); hud_offset_step(-1); }
         else if (oPlus)  { trigger_flash(42); hud_offset_step(1); }
         else if (baud)   { trigger_flash(43); hud_cycle_tlm_baud(); }
-        else if (tEas)   { trigger_flash(44); hud_feature_toggle(HUD_FEAT_EASING); }
-        else if (tEps)   { trigger_flash(45); hud_feature_toggle(HUD_FEAT_EPS); }
-        else if (tNop)   { trigger_flash(46); hud_feature_toggle(HUD_FEAT_NOPID); }
-        else if (tAut)   { trigger_flash(47); hud_feature_toggle(HUD_FEAT_AUTODETECT); }
+        else if (tEas)   { trigger_flash(44); hud_feature_toggle(FEATURE_EASING); }
+        else if (tEps)   { trigger_flash(45); hud_feature_toggle(FEATURE_EPS); }
+        else if (tNop)   { trigger_flash(46); hud_feature_toggle(FEATURE_NOPID); }
+        else if (tAut)   { trigger_flash(47); hud_feature_toggle(FEATURE_AUTODETECT); }
         else if (save)   { trigger_flash(49); hud_save_config(); set_banner("SAVED TO NVS!"); }
         else if (back)   { trigger_flash(50); currentPage = PAGE_MENU; return; }
     }
@@ -691,10 +691,10 @@ static void render_cfg_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     snprintf(buf, sizeof(buf), "TLM BAUD: %lu", (unsigned long)hud_get_tlm_baud());
     btn_draw(&BTN_CFG_BAUD, buf, C_CYAN, baud);
 
-    toggle_draw(&BTN_CFG_EASING, "EASING", hud_feature_enabled(HUD_FEAT_EASING), tEas);
-    toggle_draw(&BTN_CFG_EPS, "EPS", hud_feature_enabled(HUD_FEAT_EPS), tEps);
-    toggle_draw(&BTN_CFG_NOPID, "NOPID", hud_feature_enabled(HUD_FEAT_NOPID), tNop);
-    toggle_draw(&BTN_CFG_AUTO, "AUTO", hud_feature_enabled(HUD_FEAT_AUTODETECT), tAut);
+    toggle_draw(&BTN_CFG_EASING, "EASING", hud_feature_enabled(FEATURE_EASING), tEas);
+    toggle_draw(&BTN_CFG_EPS, "EPS", hud_feature_enabled(FEATURE_EPS), tEps);
+    toggle_draw(&BTN_CFG_NOPID, "NOPID", hud_feature_enabled(FEATURE_NOPID), tNop);
+    toggle_draw(&BTN_CFG_AUTO, "AUTO", hud_feature_enabled(FEATURE_AUTODETECT), tAut);
 
     char apBtn[24], txBtn[24];
     snprintf(apBtn, sizeof(apBtn), "AP: %s", wifi_mgr_get_ap_enabled() ? "ON" : "OFF");
