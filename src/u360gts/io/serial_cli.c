@@ -55,7 +55,6 @@
 #include "io/display.h"
 
 #include "rx/rx.h"
-#include "rx/spektrum.h"
 
 #include "sensors/battery.h"
 #include "sensors/boardalignment.h"

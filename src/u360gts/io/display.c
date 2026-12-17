@@ -421,18 +421,6 @@ void updateTicker(void)
     }
 }
 
-void updateRxStatus(void)
-{
-    i2c_OLED_set_xy(SCREEN_CHARACTER_COLUMN_COUNT - 2, 0);
-    char rxStatus = '!';
-    if (rxIsReceivingSignal()) {
-        rxStatus = 'r';
-    } if (rxAreFlightChannelsValid()) {
-        rxStatus = 'R';
-    }
-    i2c_OLED_send_char(rxStatus);
-}
-
 /*void updateFailsafeStatus(void)
 {
     char failsafeIndicator = '?';
