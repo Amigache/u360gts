@@ -57,8 +57,6 @@
 #include "drivers/compass_ak8975.h"
 #include "drivers/compass_rm3100.h"
 
-#include "drivers/sonar_hcsr04.h"
-
 #include "config/runtime_config.h"
 
 #include "sensors/sensors.h"
@@ -66,7 +64,6 @@
 #include "sensors/barometer.h"
 #include "sensors/gyro.h"
 #include "sensors/compass.h"
-#include "sensors/sonar.h"
 #include "sensors/initialisation.h"
 
 #ifdef NAZE
@@ -76,7 +73,6 @@
 extern float magneticDeclination;
 
 extern gyro_t gyro;
-extern baro_t baro;
 extern acc_t acc;
 
 uint8_t detectedSensors[MAX_SENSORS_TO_DETECT] = { GYRO_NONE, ACC_NONE, BARO_NONE, MAG_NONE };

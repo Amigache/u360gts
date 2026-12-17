@@ -34,7 +34,6 @@
 #include "sensors/sensors.h"
 #include "sensors/acceleration.h"
 #include "sensors/barometer.h"
-#include "sensors/sonar.h"
 
 #include "rx/rx.h"
 

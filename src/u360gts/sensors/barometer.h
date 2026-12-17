@@ -25,9 +25,6 @@ typedef enum {
     BARO_BMP280 = 4
 } baroSensor_e;
 
-#define BARO_SAMPLE_COUNT_MAX   48
-#define BARO_MAX BARO_MS5611
-
 typedef struct barometerConfig_s {
     uint8_t baro_sample_count;              // size of baro filter array
     float baro_noise_lpf;                   // additional LPF to reduce baro noise
@@ -36,14 +33,3 @@ typedef struct barometerConfig_s {
 } barometerConfig_t;
 
 extern int32_t BaroAlt;
-extern int32_t baroTemperature;             // Use temperature for telemetry
-
-#ifdef BARO
-void useBarometerConfig(barometerConfig_t *barometerConfigToUse);
-bool isBaroCalibrationComplete(void);
-void baroSetCalibrationCycles(uint16_t calibrationCyclesRequired);
-void baroUpdate(uint32_t currentTime);
-bool isBaroReady(void);
-int32_t baroCalculateAltitude(void);
-void performBaroCalibrationCycle(void);
-#endif

@@ -61,7 +61,6 @@
 #include "sensors/boardalignment.h"
 #include "sensors/sensors.h"
 #include "sensors/battery.h"
-#include "sensors/sonar.h"
 #include "sensors/acceleration.h"
 #include "sensors/barometer.h"
 #include "sensors/compass.h"
@@ -727,20 +726,14 @@ static bool processOutCommand(uint8_t cmdMSP)
         break;
     case MSP_ALTITUDE:
         headSerialReply(6);
-#if defined(BARO) || defined(SONAR)
-        serialize32(altitudeHoldGetEstimatedAltitude());
-#else
+        // BARO/SONAR inexistentes en u360gts (fase 10): sin altitud estimada.
         serialize32(0);
-#endif
         serialize16(vario);
         break;
     case MSP_SONAR_ALTITUDE:
         headSerialReply(4);
-#if defined(SONAR)
-        serialize32(sonarGetLatestAltitude());
-#else
+        // Sonar inexistente en u360gts (fase 10).
         serialize32(0);
-#endif
         break;
     case MSP_ANALOG:
         headSerialReply(7);
