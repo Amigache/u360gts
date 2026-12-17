@@ -1410,3 +1410,141 @@ corregido); upload + arranque OK ✓.
 
 **Siguiente fase:** Fase 14 - Refactorización estructural (auditoría §6.2,
 §6.3, §6.4, P2-16..P2-21).
+
+---
+
+## Fase 14 - Refactorización estructural (tag `fase-14-fin`)
+
+Branch `refactor/plan-auditoria`, tag de inicio `fase-14-inicio` (en
+`3dcddfc` = fase-13-fin). 7 sub-commits (uno por paso del plan; el paso 5
+se partió en 5a/5b porque la tabla de botones del HUD es el único punto
+con riesgo de regresión funcional y debe poder revertirse aislado).
+
+**14.1 (aff73db) - paso 1, pines únicos (P2-16):**
+- `include/pins_config.h`: añadidos los 5 pines de audio
+  (AUDIO_I2S_MCLK 13, BCLK 12, WS 10, DOUT 9, PA_EN 11), movidos de
+  audio_ui.cpp:7-11. El croquis docs/wiring_jc4880p443 cubre solo JP1;
+  los valores provienen del código vigente y están verificados en
+  hardware (log de arranque "ES8311 + NS4150 ready", repetido en el
+  arranque de esta fase).
+- audio_ui.cpp ahora incluye pins_config.h (ES8311_ADDR/SAMPLE_RATE se
+  quedan: no son pines).
+- hud.cpp (Diag): las 3 cadenas de pinout JP1 ("PAN:28  TILT:29
+  BEEP:51", "MAG I2C: 30/31   LED:52", "TLM UART:32/33   GPS:49/50") se
+  generan con snprintf desde los macros de target.h; salida en pantalla
+  idéntica (mismo espaciado), ya sin texto literal que se desincronice.
+- LCD/backlight/táctil ya leían de pins_config.h desde la fase 7.
+- Build T2: SUCCESS (4 unidades). Flash +104 B (cadenas de formato).
+
+**14.2 (41a8205) - paso 2, esp32_glue.h (P2-17):**
+- Nuevo `include/esp32_glue.h`: prototipos compartidos núcleo C ↔ capa
+  ESP32-P4 (esp32_usb_* ×5, esp32_tcp_* ×3, esp32_udp_telemetry_push,
+  esp32_udp_out_write, extern cliMode) con guardas extern "C" y
+  comentarios de propiedad de cada símbolo.
+- Fuera las copias duplicadas: bloque extern de serial_esp32p4.c:12-22
+  (10 símbolos) y los 2 extern de wifi_manager.cpp:7-8. usb_cdc_bridge.cpp
+  (fichero de definición de esp32_usb_*) también la incluye para que el
+  compilador verifique definición vs prototipo.
+- Build T2: SUCCESS full rebuild (163 unidades), 0 errores, 37 warnings
+  (la cabecera no añade ninguno). Métricas invariantes.
+
+**14.3 (7ab78bf) - paso 3, constantes centralizadas (P2-18):**
+- Resolución LCD única (LCD_H_RES/LCD_V_RES de pins_config.h): fuera la
+  redefinición idéntica de st7701_lcd.cpp:21-22 (y los literales 480/"20
+  bloques" de fillScreen), los CONFIG_LCD_HRES/VRES de gt911_touch.cpp y
+  los LCD_NAT_W/H de hud.cpp (18 usos; HUD_W/HUD_H derivadas: lienzo
+  lógico apaisado rotado 90°).
+- Tamaño EEPROM 0x1000: nuevo `include/eeprom_nvs.h` con
+  U360GTS_EEPROM_SIZE; eeprom_nvs_esp32p4.c y config.c (round-trip
+  ISO-8859-1 verificado) usan la macro en vez del literal.
+  FLASH_TO_RESERVE_FOR_CONFIG NO se toca: no es el tamaño del buffer, lo
+  consumen los BUILD_BUG_ON de initEEPROM/writeEEPROM (:960/:1009).
+- UDP_PORT_ELRS (5005)/UDP_PORT_MLRS (14550) movidos a wifi_manager.h;
+  la cadena "UDP RX: %lu (5005/14550)" del HUD se genera con los macros.
+  UDP_PORT_FWD (14555) y TCP_CLI_PORT (23) siguen en el .cpp (expuestos
+  vía getters). Umbral RSSI del icono Wi-Fi → WIFI_RSSI_GOOD_DBM (-75,
+  2 usos).
+- Build T2: SUCCESS full rebuild, 0 errores, 37 warnings. Flash +4 B.
+
+**14.4 (5f8aff4) - paso 4, borrar tracker/Arduino.h (P2-19):**
+- Borrados tracker/Arduino.h y Arduino.c (solo licencia; 163 → 162
+  unidades compiladas).
+- tracker/defines.h (cp1252, round-trip ISO-8859-1): `#include
+  "Arduino.h"` → `<math.h>` + las macros propias del tracker con guardas
+  #ifndef (PI, DEG_TO_RAD, RAD_TO_DEG, TWO_PI, radians, degrees, sq).
+  Las guardas permiten convivir con el Arduino.h del framework en
+  unidades C++ (hud.cpp lo incluye en la línea 1): antes eso provocaba
+  los 3 warnings "redefined" que la tabla de warnings del refactor-log
+  asignaba a esta fase. HALF_PI/EULER sin usos (grep: solo prosa en
+  comentarios) → eliminados. sq coincide textualmente con
+  common/maths.h.
+- Includes actualizados en los 5 consumidores: gps_estimation.c (fuera,
+  redundante), TinyGPS.c/tracker-ltm.c/tracker-mavlink.c (→
+  "defines.h"), telemetry/ltm.c (fuera "tracker/Arduino.h": sus macros
+  no se usaban; defines.h ya se incluía a continuación).
+- st7701_lcd.cpp:15 conserva `#include "Arduino.h"`: resuelve al del
+  framework (unidad C++); el del tracker vivía en tracker/ y ninguna
+  ruta -I lo alcanzaba con include pelado.
+- Build T2: SUCCESS full rebuild (162 unidades), 0 errores, warnings
+  37 → 34 (desaparecen los 3 "redefined"; grep del log: 0 restantes).
+
+**14.5 (017a036) - paso 5a, helpers wifi + audio (P2-21):**
+- wifi_manager.cpp: `pump_udp(WiFiUDP&, uint32_t&)` (el drenaje UDP →
+  ring de telemetría estaba duplicado para udpElrs/udpMlrs) y
+  `wifi_begin_current_target()` (la selección ELRS/mLRS estaba
+  duplicada en wifi_mgr_reconnect() y en el reintento periódico de
+  wifi_mgr_loop()).
+- audio_ui.cpp: `audio_play(uint8_t snd)` (el envío a la cola estaba
+  duplicado en audio_play_tap/audio_play_confirm; ids 1/2 los consume
+  audio_task()).
+- Sin cambios de comportamiento (mismos buffers, mismo orden, mismos
+  conteos). Build T2: SUCCESS (2 unidades). Flash −108 B.
+
+**14.6 (d50d0f1) - paso 5b, tabla de botones del HUD (P2-21):**
+- La geometría de los 35 botones táctiles estaba duplicada (una vez en
+  hit() para el estado pressed, otra en draw_button()/draw_toggle()).
+  Nuevo `hud_btn_t {x,y,w,h,id}` + `btn_pressed()`/`btn_draw()`/
+  `toggle_draw()`; la tabla (35 entradas agrupadas por página: HUD,
+  MENU, SETTINGS, DIAG, WIFI) vive en un bloque único comentado.
+- **Desviación documentada:** las acciones siguen en el if/else de cada
+  página en vez de una tabla de callbacks, porque el early-return de
+  navegación (`currentPage = PAGE_X; return;`) no compone con callbacks.
+- fill_round_rect/draw_round_rect ya eran comunes: sin duplicación de
+  helpers de dibujo más allá de esto (verificado).
+- Build T2: SUCCESS (1 unidad), 0 errores, 0 warnings. Flash −160 B.
+- Punto de reversión aislado si la T6 detecta regresión de UI/táctil.
+
+**14.7 (0744a68) - paso 6, features_e vs HUD_FEAT_* (P2-18 bis):**
+- Los 4 #define HUD_FEAT_* de hud.cpp duplicaban literalmente
+  features_e de config/config.h (verificado uno a uno: 1<<9, 1<<10,
+  1<<12, 1<<14; solo hud.cpp los usaba). El comentario antiguo decía que
+  config.h "no es C++-safe", pero desde la Fase 1 lo es (pragma once,
+  solo stdint/stdbool + enum/extern/prototipos) y ya llegaba a hud.cpp
+  transitivamente vía tracker/defines.h:35.
+- Fuera el bloque; los 8 usos (4 toggle + 4 enabled en SETTINGS) pasan
+  a FEATURE_EASING/NOPID/EPS/AUTODETECT.
+- Build T2: SUCCESS (1 unidad), 0 errores, 0 warnings. Métricas
+  invariantes.
+
+**Tests:** T2 build SUCCESS en los 7 sub-ciclos (14.1: 4 unidades; 14.2:
+163; 14.3: 163; 14.4: 162; 14.5: 2; 14.6: 1; 14.7: 1). T3 al cierre:
+clean build SUCCESS 46,8 s, 162 unidades, 0 errores, 34 warnings
+(−3 vs fase-13-fin: los "redefined" de 14.4). T4: RAM 53.712 B
+(invariable); flash 1.152.824 B (−160 B vs fase-13-fin: +104 en 14.1,
++4 en 14.3, −108 en 14.5, −160 en 14.6); firmware.bin 1.182.176 B
+(−16 B); repo: 490 ficheros trackeados (+2 cabeceras nuevas, −2
+Arduino); src/: 446 ficheros fuente / 132.082 líneas. T5: flasqueo
+SUCCESS 36,7 s (1.182.176 B escritos, hash verificado); arranque
+RTS-only en COM49: secuencia completa hasta `Ready!` (Booting → audio
+ES8311+NS4150 → core → AP u360gts-P4 UP; mismo ruido benigno
+rpc_core/hosted de fases previas). Evidencia:
+`docs/refactor/fase14-build.log` y `docs/refactor/fase14-boot.log`.
+
+**Aceptación (plan «Fase 14»):** build SUCCESS ✓; pines y constantes
+centralizadas (pins_config.h, esp32_glue.h, eeprom_nvs.h, wifi_manager.h)
+✓; helpers duplicados extraídos (wifi/audio/tabla de botones) ✓; upload +
+arranque OK ✓. **Pendiente: T6 funcional completa** (HUD, táctil, audio,
+WiFi AP+STA, CLI, servos, brújula) - la red principal para esta fase, a
+ejecutar en hardware por el usuario.
+
+**Siguiente fase:** Fase 15 (plan :517-534).
