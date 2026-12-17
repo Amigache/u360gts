@@ -397,19 +397,6 @@ void drawHorizonalPercentageBar(uint8_t width,uint8_t percent) {
         LCDprint(154); // empty
 }
 
-#if 0
-void fillScreenWithCharacters()
-{
-    for (uint8_t row = 0; row < SCREEN_CHARACTER_ROW_COUNT; row++) {
-        for (uint8_t column = 0; column < SCREEN_CHARACTER_COLUMN_COUNT; column++) {
-            i2c_OLED_set_xy(column, row);
-            i2c_OLED_send_char('A' + column);
-        }
-    }
-}
-#endif
-
-
 void updateTicker(void)
 {
     static uint8_t tickerIndex = 0;
@@ -420,33 +407,6 @@ void updateTicker(void)
 		tickerIndex = tickerIndex % TICKER_CHARACTER_COUNT;
     }
 }
-
-/*void updateFailsafeStatus(void)
-{
-    char failsafeIndicator = '?';
-    switch (failsafePhase()) {
-        case FAILSAFE_IDLE:
-            failsafeIndicator = '-';
-            break;
-        case FAILSAFE_RX_LOSS_DETECTED:
-            failsafeIndicator = 'R';
-            break;
-        case FAILSAFE_LANDING:
-            failsafeIndicator = 'l';
-            break;
-        case FAILSAFE_LANDED:
-            failsafeIndicator = 'L';
-            break;
-        case FAILSAFE_RX_LOSS_MONITORING:
-            failsafeIndicator = 'M';
-            break;
-        case FAILSAFE_RX_LOSS_RECOVERED:
-            failsafeIndicator = 'r';
-            break;
-    }
-    i2c_OLED_set_xy(SCREEN_CHARACTER_COLUMN_COUNT - 3, 0);
-    i2c_OLED_send_char(failsafeIndicator);
-}*/
 
 void showTitle()
 {
@@ -1032,13 +992,6 @@ void showGpsPage() {
     i2c_OLED_set_line(rowIndex++);
     i2c_OLED_send_string(lineBuffer);
 #endif
-
-#if 0
-    tfp_sprintf(lineBuffer, "%d %d %d %d", debug[0], debug[1], debug[2], debug[3]);
-    padLineBuffer();
-    i2c_OLED_set_line(rowIndex++);
-    i2c_OLED_send_string(lineBuffer);
-#endif
 }
 #endif
 
@@ -1318,11 +1271,6 @@ void updateDisplay(void)
         default:
         	break;
     }
-    /*if (!armedState) {
-        updateFailsafeStatus();
-        updateRxStatus();
-        updateTicker();
-    }*/
     if (pageState.pageId != PAGE_WELCOME) {
         updateTicker();
     }
