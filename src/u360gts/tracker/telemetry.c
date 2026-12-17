@@ -34,7 +34,7 @@ uint32_t telemetry_time = 0;
 uint32_t telemetry_date = 0;
 
 
-uint8_t telemetry_failed_cs = 0;
+uint16_t telemetry_failed_cs = 0;
 
 float telemetry_course = 0.0f;
 float telemetry_speed = 0.0f;
@@ -60,12 +60,6 @@ int16_t telemetry_home_alt;
 // Fase 4: 'a' eliminada (global sin usos ni declaracion en todo el arbol).
 // LOCAL_GPS pasa a static: solo se usa en este fichero (nunca se escribe).
 static uint8_t LOCAL_GPS;
-
-// Fase 4: scratch de TinyGPS_stats() en gps_encodeTargetData(); eliminada la
-// sombra que estos nombres proyectaban sobre los locales de encodeTargetData()
-static uint16_t chars = 0;
-
-static uint8_t sentences = 0;
 
 int32_t getTargetLat() {
   return telemetry_lat;
@@ -116,7 +110,10 @@ void encodeTargetData(uint8_t c) {
 
 void gps_encodeTargetData(uint8_t c) {
   //if(PROTOCOL(TP_GPS_TELEMETRY)){
-	TinyGPS_stats(&chars,&sentences,&telemetry_failed_cs);
+	// Fase 11: scratch chars/sentences eliminadas (nunca se leian);
+	// TinyGPS_stats tolera NULL. failed_cs es uint16_t, igual que el
+	// contador _failed_checksum de TinyGPS.
+	TinyGPS_stats(NULL, NULL, &telemetry_failed_cs);
   //}
   if (TinyGPS_encode(c)) {
     unsigned long fix_age;

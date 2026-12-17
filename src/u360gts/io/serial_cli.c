@@ -134,20 +134,20 @@ static void cliGet(char *cmdline);
 static void cliStatus(char *cmdline);
 static void cliVersion(char *cmdline);
 /*static void cliRxRange(char *cmdline);*/
-static void cliCalibrateCompass(void);
-static void cliCalibratePan(void);
+static void cliCalibrateCompass(char *cmdline);
+static void cliCalibratePan(char *cmdline);
 static void cliMovePanServo(char *cmdline);
 static void cliMoveTiltServo(char *cmdline);
 static void cliSetPanServoSpeed();
 static void cliSetOffset();
-static void cliDumpTracker();
-static void cliBootMode();
+static void cliDumpTracker(char *cmdline);
+static void cliBootMode(char *cmdline);
 /*#ifdef GPS
 static void cliGpsPassthrough(char *cmdline);
 #endif*/
 
 static void cliHelp(char *cmdline);
-static void cliRssi();
+static void cliRssi(char *cmdline);
 static void cliI2cScan(char *cmdline);
 /*static void cliMap(char *cmdline);
 
@@ -2417,15 +2417,17 @@ static void cliVersion(char *cmdline)
         shortGitRevision
     );
 }
-static void cliCalibrateCompass(void)
+static void cliCalibrateCompass(char *cmdline)
 {
+	UNUSED(cmdline);
 	pwmPan0 = masterConfig.pan0;
 	pwmPanCalibrationPulse = masterConfig.pan_calibration_pulse;
 	ENABLE_STATE(CALIBRATE_MAG);
 }
 
-static void cliCalibratePan(void)
+static void cliCalibratePan(char *cmdline)
 {
+	UNUSED(cmdline);
 	pwmPan0 = masterConfig.pan0;
 	pwmPanCalibrationPulse = masterConfig.pan_calibration_pulse;
 	ENABLE_STATE(CALIBRATE_PAN);
@@ -2484,7 +2486,8 @@ static void cliSetOffset()
 	OFFSET=masterConfig.offset;
 }
 
-static void cliDumpTracker() {
+static void cliDumpTracker(char *cmdline) {
+	UNUSED(cmdline);
 
 	cliPrint("\r\n# dump configuration\r\n");
 
@@ -2522,8 +2525,9 @@ static void cliDumpTracker() {
 	cliPrint("\r\n\r\n# dump finished\r\n");
 }
 
-static void cliBootMode(){
+static void cliBootMode(char *cmdline){
 	UNUSED(cliPort);
+	UNUSED(cmdline);
 	cliPort = openSerialPort(masterConfig.serialConfig.portConfigs[0].identifier, FUNCTION_NONE, NULL, BAUD_115200, MODE_RXTX, SERIAL_NOT_INVERTED);
 	systemResetToBootloader();
 }
@@ -2643,7 +2647,8 @@ void displayCliMode(){
     	displayShowFixedPage(PAGE_CLI_MODE);
     }
 }
-static void cliRssi(void){
+static void cliRssi(char *cmdline){
+	UNUSED(cmdline);
 	printf("# rssi: %d %d\r\n",rssi,calculateRssiPercentage());
 }
 #endif

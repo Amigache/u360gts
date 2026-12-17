@@ -113,7 +113,7 @@ void addNMEA_serialize(char* data){
 void addNMEA_int8(uint8_t data){
 	char temp[5];
 	tfp_sprintf(temp, "%d\0", data);
-	addNMEA_serialize(data);
+	addNMEA_serialize(temp);
 }
 void addNMEA_sats(void){
 	char temp[5];

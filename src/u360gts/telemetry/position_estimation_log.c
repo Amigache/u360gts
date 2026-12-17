@@ -119,7 +119,7 @@ void addPOSEST_serialize(char* data){
 void addPOSEST_int8(uint8_t data){
 	char temp[5];
 	tfp_sprintf(temp, "%d\0", data);
-	addPOSEST_serialize(data);
+	addPOSEST_serialize(temp);
 }
 
 void addPOSEST_coma(void){
