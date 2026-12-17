@@ -23,6 +23,8 @@
 #include <stdbool.h>
 #include <math.h>
 #include "Arduino.h"
+#include "platform.h"
+#include "drivers/system.h"
 #include "telemetry.h"
 #include "interpolation.h"
 

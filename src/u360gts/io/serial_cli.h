@@ -25,6 +25,7 @@ extern uint8_t headingEchoActive;
 extern uint32_t headingEchoStartMs;
 
 void cliProcess(void);
+void cliEnter(serialPort_t *serialPort);
 bool cliIsActiveOnPort(serialPort_t *serialPort);
 
 #endif /* CLI_H_ */

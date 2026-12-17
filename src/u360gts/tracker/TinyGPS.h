@@ -132,7 +132,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
   static const char *cardinal(float course);
 
 #ifndef _GPS_NO_STATS
-  void stats(unsigned long *chars, unsigned short *good_sentences, unsigned short *failed_cs);
+  // Named TinyGPS_stats in this fork (TinyGPS.c); the original
+  // library's 'stats' name does not exist here.
+  void TinyGPS_stats(unsigned long *chars, unsigned short *sentences, unsigned short *failed_cs);
 #endif
 
   enum {_GPS_SENTENCE_GPGGA, _GPS_SENTENCE_GNGGA, _GPS_SENTENCE_GPRMC, _GPS_SENTENCE_OTHER};

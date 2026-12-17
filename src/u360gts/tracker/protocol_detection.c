@@ -26,6 +26,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include "platform.h"
+#include "drivers/system.h"
 #include "config/runtime_config.h"
 #include "tracker/telemetry.h"
 

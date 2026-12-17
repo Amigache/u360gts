@@ -64,6 +64,16 @@ enum telemetryProviders {
 int16_t getTargetAlt(int16_t home_alt);
 void encodeTargetData(uint8_t c);
 void gps_encodeTargetData(uint8_t c);
+/* Per-protocol target encoders, defined in tracker/<protocol>.c;
+   dispatched from telemetry.c and protocol_detection.c. */
+void mfd_encodeTargetData(uint8_t c);
+void mavlink_encodeTargetData(uint8_t c);
+void rvosd_encodeTargetData(uint8_t c);
+void frskyd_encodeTargetData(uint8_t c);
+void frskyx_encodeTargetData(uint8_t c);
+void ltm_encodeTargetData(uint8_t c);
+void crossfire_encodeTargetData(uint8_t c);
+void pitlab_encodeTargetData(uint8_t c);
 int32_t getTargetLat();
 int32_t getTargetLon();
 uint16_t getSats();

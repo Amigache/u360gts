@@ -25,6 +25,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <stdint.h>
 #include "TinyGPS.h"
 #include "Arduino.h"
+#include "platform.h"
+#include "drivers/system.h"
 
 #define COMBINE(sentence_type, term_number) (((unsigned)(sentence_type) << 5) | term_number)
 
@@ -35,6 +37,7 @@ unsigned long parse_decimal();
 unsigned long parse_degrees();
 bool term_complete();
 long gpsatol(const char *str);
+int gpsstrcmp(const char *str1, const char *str2);
 float distance_between (float lat1, float long1, float lat2, float long2);
 float course_to (float lat1, float long1, float lat2, float long2);
 const char *cardinal (float course);
