@@ -1821,3 +1821,118 @@ arrancó normal (`docs/refactor/fase16-final-boot.log`): `reset_reason=11`
 | `13dcdab` | 16.2: guard de boot-loop (contador NVS + halt tras 3) |
 | `88bcbbd` | 16.2 bis: diagnóstico del guard a ESP_LOGE |
 | (este commit) | 16.3: cierre - refactor-log + evidencias + tag `fase-16-fin` |
+
+---
+
+## Fase 17 - Bus táctil GT911: timeout finito + recuperación automática (tag `fase-17-fin`)
+
+Bug **reportado por el usuario** (2026-12-17), fuera del plan original:
+«cuando la pantalla lleva mucho tiempo encendida, se queda como congelada,
+no se puede navegar ni darle a nada hasta reiniciar». Aclaraciones del
+usuario: observado **en banco** (placa sola), se recupera solo con **corte
+total de alimentación**, y la imagen parece **totalmente parada**.
+
+### Diagnóstico
+
+Revisión de código (main.cpp, hud.cpp, gt911_touch.cpp, driver vendored
+esp_lcd_touch_gt911.c, bus_i2c_esp32p4.c, audio_ui.cpp) + fuente del IDF:
+
+1. **Causa raíz**: el driver vendored dialoga con el GT911 vía
+   `esp_lcd_panel_io_i2c`, que en IDF 5.2 (`esp_lcd_panel_io_i2c_v2.c:141`
+   y `:176`) hace **todas** las transacciones con **timeout -1
+   (INFINITO)**. Si el bus se cuelga (ESD/ruido, esclavo dejando SDA en
+   bajo, transacción interrumpida - p.ej. un panic-reset del WDT a media
+   transacción) o el chip se cuelga, la lectura **bloquea loopTask para
+   siempre**: pantalla congelada y sin recuperación (pre-fase-16) -
+   cuadra con el síntoma («totalmente parada», solo el corte de
+   alimentación la recupera). El WDT de fase 16 cubría ese caso como
+   panic-reset, pero no como recuperación.
+2. **Cero higiene en la vía táctil**: el wrapper (`gt911_touch::getTouch`)
+   ignoraba el resultado de `esp_lcd_touch_read_data()`; sin contador de
+   errores, sin recuperación, sin visibilidad. Contraste con el bus del
+   MAG (`bus_i2c_esp32p4.c`): contador + `i2c_master_bus_reset()` en
+   timeout + display «I2C ERR» en DIAG.
+3. **Sin reset hardware posible**: el GT911 de esta placa no tiene
+   TP_RST/TP_INT (pins -1): si el chip mismo se cuelga, software no puede
+   resetearlo. Lo máximo: mantener el sistema vivo, visible y reintentando.
+4. Descartados: máquina de estados del HUD (derivada de la señal viva, no
+   puede atascarse), fugas de heap (sin String/malloc por frame; WiFi
+   manager limpio), overflow de millis() (deltas con signo/sin signo).
+
+### 17.1 - Reescritura del driver (`578aacd`)
+
+`src/touch/gt911_touch.cpp` (API pública intacta salvo `set_rotation`,
+eliminado por no tener llamadores - hud_update aplica su propia
+transformación de coordenadas):
+- Diálogo **directo** con el GT911 vía `i2c_master` (device sobre el bus 0
+  de Wire) con **timeout finito de 50 ms** en toda transacción (mismo
+  patrón que el bus del MAG). Mismo protocolo y aritmética de bytes que el
+  vendored (registro 0x814E, puntos desde 0x814F, clear, punto de 8
+  bytes).
+- **Salud**: contadores de errores totales y consecutivos. A los 30
+  consecutivos (y cada 30) se dispara la escalera de recuperación:
+  `i2c_master_bus_reset()` (flush de bus colgado: 9 relojes SCL + STOP) +
+  retiro del device + reinicio en ambas direcciones (0x5D/0x14) validando
+  PRODUCT_ID (0x8140). Logs vía `Serial.printf` (prefijo `[touch]`;
+  ESP_LOG* por debajo de ERROR se compila fuera - fase 16.2 bis).
+- **Modo degradado en vez de panic**: si el GT911 no responde al arrancar
+  (antes: `ESP_ERROR_CHECK`), el sistema arranca igual (tracking/CLI/WiFi
+  siguen funcionando) y la recuperación reintenta en background.
+- Getters `gt911TouchGetTotalErrors/GetRecoveries`; línea «TP: ERR:%lu
+  REC:%lu» en la página DIAG (verde si la vía nunca ha dado errores),
+  gemela del contador I2C del bus MAG.
+
+### 17.2 - Retirada de vendored (`8156b3d`)
+
+`src/touch/esp_lcd_touch.{c,h}` y `src/touch/esp_lcd_touch_gt911.{c,h}`
+(934 líneas): sin ni una referencia funcional tras 17.1 (verificado por
+grep; los `esp_lcd_st7701*` del LCD NO se tocan: usan `esp_lcd_panel_io`
+del framework por DBI/MIPI). Quedan en el historial de git por si se
+necesita volver atrás.
+
+### 17.3 - Test de inyección de fallos (temporal, revertido)
+
+Ventana de 6 s de «GT911 muerto» simulado en `getTouch` (NACK): ejercita
+contadores y la escalera completa (bus_reset + reinit reales sobre bus
+sano). Captura (`docs/refactor/fase17-inyeccion.log`):
+- Arranque: `[touch] GT911 OK en 0x5D` (chip real, driver nuevo).
+- 30 errores simulados → `recuperación OK en 0x5D` (×2, ~1 s de
+  intervalo): contador, bus_reset, reinit y log verificados.
+- Fin de ventana → `[F17TEST] lectura real del GT911 OK tras
+  recuperación`: las lecturas reales se reanudan. El sistema nunca se
+  congeló; el WDT no intervino.
+- Nota de timing: el primer `getTouch` es el `hud_update` del setup
+  (~419 ms en tiempo de app); el error `rpc_core` (3,3 s) pertenece a
+  `wifi_mgr_init` (coprocesador WiFi hosted), artefacto preexistente de
+  banco - `u360gts_init` es rápido. Sin llamadores ocultos de `getTouch`
+  (verificado por grep).
+
+### Build final y flasqueo
+
+Inyección revertida; build final flasheado. Arranque normal
+(`docs/refactor/fase17-final-boot.log`): `[touch] GT911 OK en 0x5D`, WDT
+activo, «Ready!» en 5152 ms (referencia 5148 ms, sin regresión).
+**Pendiente de confirmación por el usuario**: táctil físico con el driver
+nuevo (dedo → coordenadas → HUD). La vía I2C al chip quedó probada por la
+inyección y la aritmética de bytes se copió literal del driver vendored.
+
+### Tests
+
+- **T2** por sub-ciclo: 17.1 SUCCESS (3 unidades, 0 errores, 0 warnings);
+  17.2 build completo SUCCESS 46,8 s (160 unidades, 0/0).
+- **T3** al cierre: clean build SUCCESS 46,4 s, 160 unidades, 0 errores,
+  34 warnings (baseline idéntico; `docs/refactor/fase17-build.log`).
+- **T4**: RAM 53.728 B (+8: estáticos de salud); flash 1.151.296 B
+  (87,8 %; −4.170 B vs fase 16: esp_lcd_touch/panel_io_i2c descartados
+  por el linker y retirados); firmware.bin 1.180.848 B (−4.000 B).
+- **T5**: flasqueo SUCCESS + arranque completo hasta «Ready!» (arriba).
+- **T6**: test de inyección de fallos (arriba). Táctil físico:
+  pendiente de confirmación del usuario.
+
+### Commits
+
+| Commit | Contenido |
+|---|---|
+| `578aacd` | 17.1: GT911 vía i2c_master con timeout finito + recuperación automática + DIAG |
+| `8156b3d` | 17.2: retirar drivers vendored esp_lcd_touch sin usadores |
+| (este commit) | 17.4: cierre - refactor-log + evidencias + tag `fase-17-fin` |

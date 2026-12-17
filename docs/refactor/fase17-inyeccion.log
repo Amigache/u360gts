@@ -1,0 +1,18 @@
+﻿Captura serie robusta - COM49 - 2026-12-17 17:16:15
+Lineas: 15 | Reconexiones: 0
+
+   677 ms  [u360gts-p4] Booting... reset_reason=11
+   969 ms  [touch] GT911 OK en 0x5D
+   988 ms  [audio] ES8311 + NS4150 ready
+   989 ms  [u360gts-p4] Initializing u360gts core...
+  3938 ms  E (3322) rpc_core: Response not received for [0x15e](Req_GetCoprocessorFwVersion)
+  3942 ms  [  3342][E][esp32-hal-hosted.c:83] hostedHasUpdate(): Could not get slave firmware version: ESP_FAIL
+  4725 ms  [wifi] AP u360gts-P4 UP (192.168.50.1)
+  4774 ms  [wdt] watchdog de la task del loop activo (timeout 10 s)
+  4775 ms  [u360gts-p4] Ready!
+  5741 ms  [touch] 30 errores I2C consecutivos; intentando recuperacion del bus
+  5742 ms  [touch] recuperacion OK en 0x5D (acumuladas: 1)
+  6764 ms  [touch] 30 errores I2C consecutivos; intentando recuperacion del bus
+  6765 ms  [touch] recuperacion OK en 0x5D (acumuladas: 2)
+  7035 ms  [F17TEST] fin ventana muerte simulada; polling real reanudado
+  7036 ms  [F17TEST] lectura real del GT911 OK tras recuperacion
