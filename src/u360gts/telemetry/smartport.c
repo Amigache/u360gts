@@ -28,7 +28,6 @@
 #include "drivers/light_led.h"
 
 #include "rx/rx.h"
-#include "rx/msp.h"
 
 #include "io/escservo.h"
 #include "io/rc_controls.h"

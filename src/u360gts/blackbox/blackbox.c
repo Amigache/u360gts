@@ -61,7 +61,6 @@
 #include "io/statusindicator.h"
 
 #include "rx/rx.h"
-#include "rx/msp.h"
 
 #include "telemetry/telemetry.h"
 

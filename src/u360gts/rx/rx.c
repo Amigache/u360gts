@@ -46,7 +46,6 @@
 #include "rx/spektrum.h"
 #include "rx/sumd.h"
 #include "rx/sumh.h"
-#include "rx/msp.h"
 #include "rx/xbus.h"
 
 #include "rx/rx.h"
@@ -60,8 +59,6 @@ bool sbusInit(rxConfig_t *initialRxConfig, rxRuntimeConfig_t *rxRuntimeConfig, r
 bool spektrumInit(rxConfig_t *rxConfig, rxRuntimeConfig_t *rxRuntimeConfig, rcReadRawDataPtr *callback);
 bool sumdInit(rxConfig_t *rxConfig, rxRuntimeConfig_t *rxRuntimeConfig, rcReadRawDataPtr *callback);
 bool sumhInit(rxConfig_t *rxConfig, rxRuntimeConfig_t *rxRuntimeConfig, rcReadRawDataPtr *callback);
-
-void rxMspInit(rxConfig_t *rxConfig, rxRuntimeConfig_t *rxRuntimeConfig, rcReadRawDataPtr *callback);
 
 const char rcChannelLetters[] = "AERT12345678abcdefgh";
 
@@ -186,14 +183,10 @@ void rxInit(rxConfig_t *rxConfig, modeActivationCondition_t *modeActivationCondi
     }*/
 #endif
 
-    /*if (feature(FEATURE_RX_MSP)) {
-        rxMspInit(rxConfig, &rxRuntimeConfig, &rcReadRawFunc);
-    }
-
-    if (feature(FEATURE_RX_PPM) || feature(FEATURE_RX_PARALLEL_PWM)) {*/
+    /* RX MSP eliminado (fase 8, decision D2a): MSP es solo-TX en u360gts.
+       El RX PWM se inicializa siempre aqui (el feature-gate venia comentado). */
         rxRefreshRate = 20000;
         rxPwmInit(&rxRuntimeConfig, &rcReadRawFunc);
-    /*}*/
 
     rxRuntimeConfig.auxChannelCount = rxRuntimeConfig.channelCount - STICK_CHANNEL_COUNT;
 }
@@ -334,17 +327,7 @@ void updateRx(uint32_t currentTime)
     }*/
 #endif
 
-    /*if (feature(FEATURE_RX_MSP)) {
-        rxDataReceived = rxMspFrameComplete();
-
-        if (rxDataReceived) {
-            rxSignalReceived = true;
-            rxIsInFailsafeMode = false;
-            needRxSignalBefore = currentTime + DELAY_5_HZ;
-        }
-    }
-
-    if (feature(FEATURE_RX_PPM)) {*/
+    /* RX MSP eliminado (fase 8, decision D2a): rxMspFrameComplete ya no existe. */
         if (isPPMDataBeingReceived()) {
             rxSignalReceivedNotDataDriven = true;
             rxIsInFailsafeModeNotDataDriven = false;
