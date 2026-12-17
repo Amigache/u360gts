@@ -610,6 +610,10 @@ correcta para la brújula. Dos sub-commits (7.1 pines LCD, 7.2 I2C), flasheo
   coherente y estable al girar el tracker (a 400 kHz). Si (b) falla:
   rollback de una línea documentado en 7.2. La imagen flasheada ya incluye
   ambos cambios.
+  **Actualización (confirmación del usuario):** (a) CONFIRMADO — "la
+  pantalla muestra todo" (HUD completo tras 7.1/7.2). (b) pendiente de
+  confirmar: ¿el rumbo responde de forma coherente y estable al girar el
+  tracker?
 
 **Warnings antes/después:** 229 → 229.
 
