@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include "esp_system.h"
+#include "nvs_flash.h" // Fase 6: limpieza del contador de fallos de failureMode
 #include "pins_config.h"
 #include "lcd/st7701_lcd.h"
 #include "touch/gt911_touch.h"
@@ -43,6 +44,16 @@ void setup()
     lastHudMs = millis();
 
     wifi_mgr_init();
+    // Fase 6: el arranque ha completado con exito -> limpiar el contador de
+    // fallos consecutivos de failureMode (NVS, namespace "u360gts").
+    {
+        nvs_handle_t h;
+        if (nvs_open("u360gts", NVS_READWRITE, &h) == ESP_OK) {
+            nvs_erase_key(h, "fail_count");
+            nvs_commit(h);
+            nvs_close(h);
+        }
+    }
     Serial.println("[u360gts-p4] Ready!");
     Serial0.println("[u360gts-p4] Ready! (CLI: send RRR)");
 }
