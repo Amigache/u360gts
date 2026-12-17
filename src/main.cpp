@@ -7,6 +7,7 @@
 #include "lcd/st7701_lcd.h"
 #include "touch/gt911_touch.h"
 #include "hud.h"
+#include "lvgl_spike.h" // Spike LVGL (rama spike/lvgl-demo)
 #include "wifi_manager.h"
 #include "audio_ui.h"
 
@@ -18,7 +19,6 @@ void u360gtsWdtBootGuard(void); // Fase 16 (WDT): guard de boot-loop por watchdo
 
 static st7701_lcd lcd(LCD_RST);
 static gt911_touch touch(TP_I2C_SDA, TP_I2C_SCL, TP_RST, TP_INT);
-static uint32_t lastHudMs = 0;
 
 void setup()
 {
@@ -47,12 +47,12 @@ void setup()
 
     touch.begin();
     audio_ui_init();
-    hud_init(&lcd);
+    // Spike LVGL: la demo toma la pantalla en vez del HUD artesanal.
+    // (hud_init no se llama: ahorra los 2 framebuffers PSRAM de 768 KB.)
+    lvgl_spike_init(&lcd, &touch);
 
     Serial.println("[u360gts-p4] Initializing u360gts core...");
     u360gts_init();
-    hud_update(&lcd, &touch);
-    lastHudMs = millis();
 
     // Fase 16 (WDT): guard de boot-loop. Cuenta los reinicios consecutivos
     // por watchdog y detiene el sistema tras 3 (feedback log + LED0), como
@@ -105,11 +105,10 @@ void loop()
     tracker_loop();
     wifi_mgr_loop();
 
-    uint32_t now = millis();
-    if (now - lastHudMs >= 30) {
-        lastHudMs = now;
-        hud_update(&lcd, &touch);
-    }
+    // Spike LVGL: lv_timer_handler cada iteracion del loop (el tick viene
+    // de millis() via LV_TICK_CUSTOM; el throttling interno de LVGL se
+    // encarga del ritmo de refresco).
+    lvgl_spike_loop();
 
     delayMicroseconds(200);
 }
