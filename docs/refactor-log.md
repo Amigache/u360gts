@@ -1543,8 +1543,13 @@ rpc_core/hosted de fases previas). Evidencia:
 **Aceptación (plan «Fase 14»):** build SUCCESS ✓; pines y constantes
 centralizadas (pins_config.h, esp32_glue.h, eeprom_nvs.h, wifi_manager.h)
 ✓; helpers duplicados extraídos (wifi/audio/tabla de botones) ✓; upload +
-arranque OK ✓. **Pendiente: T6 funcional completa** (HUD, táctil, audio,
-WiFi AP+STA, CLI, servos, brújula) - la red principal para esta fase, a
-ejecutar en hardware por el usuario.
+arranque OK ✓. **T6:** solicitada al usuario (HUD, táctil, audio, WiFi
+AP+STA, CLI, servos, brújula).
+
+**T6 - confirmación parcial del usuario (2026-12-17):** "de momento todo
+lo que he tocado ha ido relativamente bien" - sin regresiones en lo
+probado hasta el momento (navegación HUD/táctil, audio, WiFi AP). El
+usuario continuará con el resto del listado; el punto de reversión
+aislado de la tabla de botones (d50d0f1) sigue disponible por si acaso.
 
 **Siguiente fase:** Fase 15 (plan :517-534).
