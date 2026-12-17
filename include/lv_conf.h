@@ -16,7 +16,7 @@
 /* --- Memoria ---
  * El default de 9.6 (LV_STDLIB_BUILTIN) crea un pool TLSF estatico de
  * LV_MEM_SIZE (64 KB) en .bss interna: con las paginas SCAN/PASS del port
- * (~220 objetos, el teclado QWERTY solo ~70) se queda corto y el malloc de
+ * (~120 objetos, el teclado QWERTY solo ~76) se queda corto y el malloc de
  * las mascaras de radio del renderer SW devuelve NULL (Guru ~0,4 s despues
  * de Ready). La pool se traslada a PSRAM con LV_MEM_POOL_ALLOC (definida en
  * ui_lvgl.cpp: heap_caps SPIRAM con fallback a interna), lo que ademas

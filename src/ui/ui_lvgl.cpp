@@ -74,8 +74,8 @@ lv_obj_t *ui_screens[PAGE_COUNT] = {nullptr};
 
 // Alocador del pool de LVGL (LV_MEM_POOL_ALLOC en lv_conf.h): PSRAM con
 // fallback a interna. El pool builtin default (64 KB en .bss interna) se
-// queda corto con las paginas SCAN/PASS del port (~220 objetos; el teclado
-// QWERTY solo ~70): el lv_malloc de las mascaras de radio del renderer SW
+// queda corto con las paginas SCAN/PASS del port (~120 objetos; el teclado
+// QWERTY solo ~76): el lv_malloc de las mascaras de radio del renderer SW
 // devolvia NULL y el primer fill redondeado crasheaba (Guru ~0,4 s despues
 // de Ready). PSRAM tiene varios MB y ademas libera los 64 KB de .bss
 // interna para el heap del sistema (WiFi/tareas). Lo llama lv_mem_init()

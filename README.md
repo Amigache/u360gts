@@ -75,8 +75,8 @@ La CLI acepta los comandos clásicos de Cleanflight (`get`, `set`, `save`,
 ├── src/
 │   ├── main.cpp              # setup()/loop() de Arduino: orquesta la app
 │   ├── u360gts_init.c        # init del núcleo u360gts (tracker_setup)
-│   ├── hud.cpp/h             # HUD en pantalla (480x800, táctil)
-│   ├── hud_bridge.c          # bridge núcleo <-> HUD (protocolo, cal, offsets)
+│   ├── ui/                   # UI LVGL 9.6.1: HUD/MENU/SETTINGS/DIAG/WIFI/SCAN/PASS
+│   ├── hud_bridge.c          # bridge núcleo <-> UI (protocolo, cal, offsets)
 │   ├── audio_ui.cpp/h        # audio ES8311+NS4150 (tarea FreeRTOS "audio_ui")
 │   ├── wifi_manager.cpp/h    # WiFi AP + rings CLI TCP / telemetría UDP
 │   ├── idf_component.yml     # manifiesto IDF (idf >= 5.1)

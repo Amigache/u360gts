@@ -1,8 +1,11 @@
 # Spike de viabilidad: LVGL en la Guition JC4880P443 (ESP32-P4)
 
 Rama: `spike/lvgl-demo` (desde `3f2b64b`, merge de PR #1). Fecha: 2026-12-17.
-Estado: **compila, arranca y corre en placa**; pendiente de prueba de interacción
-táctil/fluidez en banco por el usuario.
+Estado: **sustituido** — la migración real se hizo en la rama `feat/ui-lvgl`
+(sub-commits C1-C5): la UI completa (HUD/MENU/SETTINGS/DIAG/WIFI/SCAN/PASS)
+fue portada a LVGL y el HUD artesanal eliminado. Documentación del port:
+`docs/port-ui-lvgl.md`. Este fichero queda como registro histórico del spike
+de viabilidad.
 
 ## Objetivo
 

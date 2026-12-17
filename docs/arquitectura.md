@@ -14,9 +14,10 @@ acoplan mediante variables globales sin namespace (auditoría §2.3):
 | `src/u360gts/{telemetry,flight,io,sensors,rx,config,common}/*` | Cleanflight 1.5-era | **TX + framework**: `telemetry/*` envía telemetría estilo Cleanflight por puertos (frsky, ltm, mavlink, msp, nmea, smartport, mfd, scheduler, reenvío `forward.c`, log EPS); `flight/*` = imu/pid/mixer/navigation/failsafe; `io/*` = serial/CLI/GPS/display/rc_controls; `config/*` = master/profile + EEPROM; `common/*` = utilidades |
 
 Encima de ambos, la **capa de aplicación ESP32-P4** (`src/` raíz + `src/lcd`,
-`src/touch`, `src/drivers_esp32p4`): `main.cpp` (setup/loop de Arduino), HUD
-480×800 táctil (`hud.cpp` + bridge C `hud_bridge.c`), audio (`audio_ui.cpp`),
-WiFi (`wifi_manager.cpp`) y los drivers de puertos del ESP32-P4.
+`src/touch`, `src/drivers_esp32p4`): `main.cpp` (setup/loop de Arduino), UI
+táctil LVGL 9.6.1 (`src/ui/` + bridge C `hud_bridge.c`; ver
+`docs/port-ui-lvgl.md`), audio (`audio_ui.cpp`), WiFi (`wifi_manager.cpp`) y
+los drivers de puertos del ESP32-P4.
 
 Puntos de acoplamiento verificados (no son capas independientes):
 
@@ -37,7 +38,9 @@ Entrada: `src/main.cpp` (`setup()`/`loop()` de Arduino) → `u360gts_init()`
 `tracker_loop()` (ciclo de control de antena).
 
 - **Loop cooperativo del núcleo (sin ISR)**: `loop()` = `tracker_loop()` +
-  `wifi_mgr_loop()` + HUD cada 30 ms + `delayMicroseconds(200)`. El núcleo
+  `wifi_mgr_loop()` + UI LVGL (`ui_lvgl_loop()`: `lv_timer_handler` cada
+  iteración, tick desde `millis()` vía `lv_tick_set_cb`) +
+  `delayMicroseconds(200)`. El núcleo
   tracker (control, menús, calibración, parsers de telemetría) se ejecuta a
   continuación dentro de `tracker_loop()`.
 - **Tareas FreeRTOS de app**: `audio_task` (`src/audio_ui.cpp:134`,

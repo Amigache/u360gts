@@ -2167,3 +2167,123 @@ push a un repo público se rechazaba con GH007) a
   borde (`8f4f3e1`) y hashes siguen siendo válidos.
 - Los ficheros de evidencia (`docs/refactor/*.log`) son registros del momento
   de la prueba: no se alteraron.
+
+---
+
+## Port de la UI al sistema LVGL (rama `feat/ui-lvgl`)
+
+Continuación post-fases (fuera del plan original): sustitución del HUD
+artesanal (`hud.cpp`, ~1.150 líneas de rasterización manual sobre
+framebuffers PSRAM) por **LVGL 9.6.1**, con port fiel de la UI existente:
+mismas páginas (HUD, MENU, SETTINGS, DIAG, WIFI, WIFI SCAN, PASS), misma
+geometría (tabla `hud_btn_t`), colores, interacción y sonidos; layout NVS
+intacto → cero pérdida de settings. Predecesor: spike de viabilidad
+(`docs/spike-lvgl.md`, rama `spike/lvgl-demo`, commits `b6f400d`/`7be0baa`).
+Documentación completa del port: `docs/port-ui-lvgl.md`.
+
+### Sub-commits
+
+| Sub-commit | Hash | Contenido |
+|---|---|---|
+| C1 | `3e179ef` | Núcleo LVGL (`src/ui/`: `ui_lvgl.cpp/h`, `ui_internal.h`, `ui_pages.cpp`), página HUD; fuera el código del spike (`lvgl_spike.cpp/h`); enganche `ui_lvgl_init`/`ui_lvgl_loop` en `main.cpp` |
+| C1 fix | `895ea33` | Dos bugs de render detectados en banco: stride de franjas en bytes (no píxeles) y buffers de canvas en RGB565 crudo (`uint16_t`) |
+| C2 | `bf5d3e0` | Páginas MENU y SETTINGS (+ helpers de `ui_internal.h`, timers de página) |
+| C3 | `6582172` | Páginas DIAG y WIFI (servos, contadores, acentos wifi) |
+| C4 | `e2a4f68` | Páginas WIFI SCAN y PASS, teclado QWERTY (bucle de `lv_button`) y **fix del pool LVGL en PSRAM** (`u360_lv_mem_pool_alloc`, 192 KB) |
+| C5 | (este) | Limpieza: fuera `hud.cpp`/`hud.h` (1.164 líneas, dead code), docs del port, corrección de comentarios |
+
+### Decisiones clave (detalles en `docs/port-ui-lvgl.md`)
+
+- Display `lv_display_create(480,800)` + `lv_display_set_rotation(90)` →
+  lienzo lógico 800×480. La rotación por matriz de 9.6 solo existe en
+  DIRECT/FULL, así que el render es **PARTIAL** (franjas lógicas 800×24 =
+  38.400 B de RAM interna) y el `flush_cb` rota cada franja
+  lógica→física con la misma transformación que `blit_rotated()` del HUD
+  artesanal (CCW default: `px=479-ly`, `py=lx`; CW flip: `px=ly`,
+  `py=799-lx`), bliteando con `lcd_draw_bitmap`.
+- Táctil: coords crudas del GT911; `lv_indev_set_ccw` (CCW, orientación
+  por defecto) / `lv_indev_clear_ccw` (CW, flip 180). `ui_set_flip180()`
+  invalida la screen entera: sin ello quedaban artefactos fantasma al
+  rotar (bug de C2).
+- Rosa de los vientos (canvas 300×300, 180 KB PSRAM) e icono wifi
+  (44×44): buffers `uint16_t` RGB565 crudos, redraw gateado por cambio
+  (rumbo ≥0,2° / estado wifi).
+- Refresco gateado por cambio: en 9.6 los setters de label/estilo
+  invalidan siempre → `ui_label_set_if_changed` + cachés por página;
+  `ui_button_set_accent()` es no-op mientras el botón flashea; los
+  callbacks de página **no** pre-sincronizan las cachés del timer
+  (bug del label AP congelado, C2).
+- Fuentes Montserrat 16/20/28 (mapean los scales 2/3/4 del font 5×7);
+  la 14 apagada. Widgets: button/label/canvas; bar/slider desactivados.
+- Sonidos fieles al antiguo `trigger_flash`: confirmación solo id 16, el
+  resto tap (incl. SAVE de CFG id 49).
+
+### C4 — crash por agotamiento del pool builtin (diagnóstico y fix)
+
+El pool TLSF builtin de LVGL 9.6 es un array estático de 64 KB en .bss
+interna (`work_mem_int`, `LV_MEM_SIZE` default 65536). SCAN+PASS (~120
+objetos nuevos, contados: SCAN 33 + PASS 90; el teclado QWERTY solo
+~76) lo agotaban: el `lv_malloc` de las máscaras de radio del renderer SW
+devolvía NULL (sin comprobar en `lv_draw_sw_fill.c:85`) y
+`lv_memset(NULL)` crasheaba — Guru Store access fault determinista ~0,4 s
+después de Ready (`ui_lvgl_loop` corre en `loop()` tras setup; el primer
+fill redondeado del primer redraw), MTVAL=0. Backtrace decodificado con
+`riscv32-esp-elf-addr2line`: `lv_memset ← lv_draw_sw_fill ←
+lv_draw_mask_radius`.
+
+Fix: `LV_MEM_POOL_ALLOC` → `u360_lv_mem_pool_alloc()` con pool de 192 KB
+en PSRAM (fallback interna). Bonus: libera los 64 KB de .bss para el heap
+del sistema — RAM estática 96.768 → 54.992 B. Descartadas alternativas
+(lazy-build de objetos, reducir el teclado) por innecesarias con PSRAM
+sobrada.
+
+### Tests y validación en banco
+
+- **T2**: clean build SUCCESS 123,66 s, 0 errores, **34 warnings
+  (baseline idéntico a 18.2/19**: MAVLink packed + volatile; **0 del
+  módulo ui**), RAM **54.992 B (16,8 %)**, flash **1.416.606 B (21,6 %)**
+  (`docs/refactor/ui-port-c5-build.log`). Nota: el clean build compila
+  una fuente que difiere del commit final solo en dos comentarios
+  (corregidos durante el build, sin efecto en el binario); el rebuild
+  incremental posterior reproduce las mismas métricas (SUCCESS).
+- **T5**: flasqueo + arranque post-limpieza (COM49, pulso RTS 300 ms):
+  GT911 OK 1.020 ms, audio OK 1.050 ms, **UI LVGL init OK 1.174 ms**
+  (lógico 800×480 rot90, buffer 38.400 B, partial), AP UP 4.844 ms,
+  **Ready 4.906 ms**, WDT activo; 15 s de runtime sin crashes ni
+  warnings de LVGL (ruido conocido de placa `rpc_core`/`hostedHasUpdate`
+  a ~4,1 s) (`docs/refactor/ui-port-c5-boot.log`).
+- **Validación visual por sub-commit** (usuario): C1 brújula + icono wifi
+  (tras el fix de stride/canvas); C2 label AP y artefactos de rotación
+  180° corregidos; C3 «todo bien, seguimos» (servos, acentos wifi,
+  contadores); C4 «se ve todo correcto» (tras el fix del pool; sin Guru
+  en 16 s).
+
+### Métricas del port
+
+| Métrica | Baseline `3f2b64b` (HUD artesanal) | Port UI LVGL | Delta |
+|---|---|---|---|
+| RAM interna | 53.624 B (16,4 %) | 54.992 B (16,8 %) | +1.368 B |
+| Flash (programa) | 1.142.412 B | 1.416.606 B (21,6 % de 6,25 MB) | +274.194 B |
+| PSRAM UI | 1,5 MB (2 framebuffers de 768 KB) | ~222 KB canvas + 38,4 KB franja + pool 192 KB | −1,5 MB |
+| Arranque hasta «Ready!» | ~4,1 s | ~4,9 s | init LVGL instantáneo (1.174 ms); la diferencia es el handshake del coprocesador WiFi |
+
+El delta de flash es el coste de LVGL + Montserrat 16/20/28; cabe con
+holgura en la partición de app de 6,25 MB (`default_16MB.csv`, ver
+`docs/spike-lvgl.md`). La RAM interna apenas sube porque el pool de LVGL
+vive en PSRAM (y encima libera los 64 KB .bss del builtin).
+
+### Borrado de `hud.cpp`/`hud.h` (C5)
+
+Dead code completo tras C4: sus únicos símbolos no estáticos
+(`hud_init`/`hud_update`) no los llamaba nadie (C1 enganchó
+`ui_lvgl_init`/`ui_lvgl_loop`); todas las `hud_*` que consume la UI las
+define `hud_bridge.c`; `get_proto_name` ya estaba portado a
+`ui_pages.cpp`; el único includer de `hud.h` era `hud.cpp`. El linker ya
+lo descartaba (métricas idénticas antes/después del borrado). 1.164
+líneas fuera; `hud_bridge.c` sobrevive (define el puente con el núcleo).
+
+### Pendiente (hardware, no bloqueante)
+
+- SET/RESET HOME con setup real de antenas.
+- Compass heading a 400 kHz (requiere MAG en JP1).
+- Validación RX con telemetría real.

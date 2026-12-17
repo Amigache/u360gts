@@ -1,0 +1,32 @@
+﻿=== Port UI LVGL C5: arranque post-limpieza (sin hud.cpp/hud.h), firmware = build final ===
+=== Metodo: pulso RTS 300 ms (assert->release); t0 = liberacion de RTS ===
+=== Marcas de tiempo (ms) ===
+  booting  741 ms
+  core     1174 ms
+  ap       4844 ms
+  ready    4906 ms
+--- log crudo ---
+    19 ms | [wifi] STA lost: reason=201 (NO_AP_FOUND) rssi=-128 t=37s n=4
+    28 ms | [wifi] STA lost: reason=201 (NO_AP_FOUND) rssi=-128 t=67s n=6
+    28 ms | [wifi] STA lost: reason=201 (NO_AP_FOUND) rssi=-128 t=97s n=8
+    29 ms | [wifi] STA lost: reason=201 (NO_AP_FOUND) rssi=-128 t=127s n=10
+    29 ms | ESP-ROM:esp32p4-eco2-20240710
+    29 ms | Build:Jul 10 2024
+    29 ms | rst:0x17 (CHIP_USB_UART_RESET),boot:0x30f (SPI_FAST_FLASH_BOOT)
+    29 ms | Core0 Saved PC:0x4ff033c4
+    29 ms | Core1 Saved PC:0x4ff0a128
+    29 ms | SPI mode:DIO, clock div:1
+    29 ms | load:0x4ff33ce0,len:0x1174
+    29 ms | load:0x4ff29ed0,len:0xccc
+    29 ms | load:0x4ff2cbd0,len:0x3540
+    30 ms | entry 0x4ff29ed0
+   741 ms | [u360gts-p4] Booting... reset_reason=11
+  1020 ms | [touch] GT911 OK en 0x5D
+  1050 ms | [audio] ES8311 + NS4150 ready
+  1174 ms | [ui] UI LVGL init OK: logico 800x480 rot90, buffer 38400 B, partial
+  1174 ms | [u360gts-p4] Initializing u360gts core...
+  4069 ms | E (3392) rpc_core: Response not received for [0x15e](Req_GetCoprocessorFwVersion)
+  4070 ms | [  3412][E][esp32-hal-hosted.c:83] hostedHasUpdate(): Could not get slave firmware version: ESP_FAIL
+  4844 ms | [wifi] AP u360gts-P4 UP (192.168.50.1)
+  4906 ms | [wdt] watchdog de la task del loop activo (timeout 10 s)
+  4906 ms | [u360gts-p4] Ready!
