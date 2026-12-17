@@ -25,7 +25,7 @@
 
 
 int8_t alt_neg = 1;
-int16_t alt;
+static int16_t alt; // Fase 4: exclusiva de este fichero (colisionaba con frskyd/frskyx/rvosd)
 uint16_t mfd_distance;
 // Fase 4: estado RX del parser MFD (antes 'azimuth', que colisionaba con el buffer TX de telemetry/mfd.c)
 uint16_t mfd_rx_azimuth;

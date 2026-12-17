@@ -58,13 +58,15 @@ int32_t telemetry_home_lat;
 int32_t telemetry_home_lon;
 int16_t telemetry_home_alt;
 
-uint8_t a;
+// Fase 4: 'a' eliminada (global sin usos ni declaracion en todo el arbol).
+// LOCAL_GPS pasa a static: solo se usa en este fichero (nunca se escribe).
+static uint8_t LOCAL_GPS;
 
-uint8_t LOCAL_GPS;
+// Fase 4: scratch de TinyGPS_stats() en gps_encodeTargetData(); eliminada la
+// sombra que estos nombres proyectaban sobre los locales de encodeTargetData()
+static uint16_t chars = 0;
 
-uint16_t chars = 0;
-
-uint8_t sentences = 0;
+static uint8_t sentences = 0;
 
 int32_t getTargetLat() {
   return telemetry_lat;
@@ -83,9 +85,6 @@ uint16_t getSats() {
 }
 
 void encodeTargetData(uint8_t c) {
-
-	uint16_t chars = 0;
-	uint8_t sentences = 0;
 
 	if(isProtocolDetectionEnabled()) {
 	    protocolDetectionParser(c);

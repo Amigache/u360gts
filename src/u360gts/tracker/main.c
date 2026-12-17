@@ -319,8 +319,10 @@ extern int32_t telemetry_lat;
 extern int32_t telemetry_lon;
 
 extern uint8_t telemetry_frequency;
-uint8_t telemetry_fixes;
-uint32_t telemetry_millis;
+// Fase 4: 'telemetry_fixes' y 'telemetry_millis' se definen (strong) en
+// telemetry.c; en main.c eran tentativas y colisionaban con esa definicion
+extern uint8_t telemetry_fixes;
+extern uint32_t telemetry_millis;
 
 void tracker_setup(void)
 {
