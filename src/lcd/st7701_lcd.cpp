@@ -109,9 +109,11 @@ void st7701_lcd::begin()
     };
 
     const esp_lcd_panel_dev_config_t panel_config = {
+        // el orden de los designadores debe coincidir con el orden de
+        // declaracion de esp_lcd_panel_dev_config_t en ESP-IDF >= 5.5
+        .reset_gpio_num = GPIO_NUM_5,
         .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
         .bits_per_pixel = 16,
-        .reset_gpio_num = GPIO_NUM_5,
         .vendor_config = &vendor_config,
     };
     ESP_ERROR_CHECK(esp_lcd_new_panel_st7701(io_handle, &panel_config, &panel_handle));
