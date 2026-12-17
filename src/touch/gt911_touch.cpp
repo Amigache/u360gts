@@ -28,18 +28,6 @@ gt911_touch::gt911_touch(int8_t sda_pin, int8_t scl_pin, int8_t rst_pin, int8_t 
 
 void gt911_touch::begin()
 {
-    // i2c_config_t i2c_conf = {
-    //     .mode = I2C_MODE_MASTER,
-    //     .sda_io_num = (gpio_num_t)_sda,
-    //     .scl_io_num = (gpio_num_t)_scl,
-    //     .sda_pullup_en = GPIO_PULLUP_ENABLE,
-    //     .scl_pullup_en = GPIO_PULLUP_ENABLE,
-    // };
-    // i2c_conf.master.clk_speed = 400000; // 400kHz
-
-
-    // ESP_ERROR_CHECK(i2c_param_config(I2C_NUM_0, &i2c_conf));
-    // ESP_ERROR_CHECK(i2c_driver_install(I2C_NUM_0, i2c_conf.mode, 0, 0, 0));
     i2c_master_bus_handle_t i2c_handle = NULL;
     i2c_master_get_bus_handle(0,&i2c_handle);
 
