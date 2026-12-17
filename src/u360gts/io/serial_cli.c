@@ -51,8 +51,6 @@
 #include "io/gimbal.h"
 #include "io/rc_controls.h"
 #include "io/serial.h"
-#include "io/serial_1wire.h"
-#include "io/flashfs.h"
 #include "io/beeper.h"
 #include "io/display.h"
 
@@ -162,19 +160,6 @@ static void cliColor(char *cmdline);
 static void cliMixer(char *cmdline);
 #endif*/
 
-/*#ifdef USE_FLASHFS
-static void cliFlashInfo(char *cmdline);
-static void cliFlashErase(char *cmdline);
-#ifdef USE_FLASH_TOOLS
-static void cliFlashWrite(char *cmdline);
-static void cliFlashRead(char *cmdline);
-#endif
-#endif
-
-#ifdef USE_SERIAL_1WIRE
-static void cliUSB1Wire(char *cmdline);
-#endif*/
-
 // buffer
 static char cliBuffer[48];
 static uint32_t bufferIndex = 0;
@@ -262,14 +247,6 @@ typedef struct {
 
 // should be sorted a..z for bsearch()
 const clicmd_t cmdTable[] = {
-/*#ifdef USE_SERIAL_1WIRE
-    CLI_COMMAND_DEF("1wire", "1-wire interface to escs", "<esc index>", cliUSB1Wire),
-#endif
-    CLI_COMMAND_DEF("adjrange", "configure adjustment ranges", NULL, cliAdjustmentRange),
-    CLI_COMMAND_DEF("aux", "configure modes", NULL, cliAux),
-#ifdef LED_STRIP
-    CLI_COMMAND_DEF("color", "configure colors", NULL, cliColor),
-#endif*/
     CLI_COMMAND_DEF("defaults", "reset to defaults and reboot", NULL, cliDefaults),
     /*CLI_COMMAND_DEF("dump", "dump configuration",
         "[master|profile]", cliDump),*/
@@ -278,14 +255,6 @@ const clicmd_t cmdTable[] = {
     CLI_COMMAND_DEF("feature", "configure features",
         "list\r\n"
         "\t<+|->[name]", cliFeature),
-/*#ifdef USE_FLASHFS
-    CLI_COMMAND_DEF("flash_erase", "erase flash chip", NULL, cliFlashErase),
-    CLI_COMMAND_DEF("flash_info", "show flash chip info", NULL, cliFlashInfo),
-#ifdef USE_FLASH_TOOLS
-    CLI_COMMAND_DEF("flash_read", NULL, "<length> <address>", cliFlashRead),
-    CLI_COMMAND_DEF("flash_write", NULL, "<address> <message>", cliFlashWrite),
-#endif
-#endif*/
     //CLI_COMMAND_DEF("get", "get variable value","[name]", cliGet),
 /*#ifdef GPS
     CLI_COMMAND_DEF("gpspassthrough", "passthrough gps to serial", NULL, cliGpsPassthrough),
@@ -1549,90 +1518,6 @@ static void cliServoMix(char *cmdline)
 #endif
 
 
-#ifdef USE_FLASHFS
-
-static void cliFlashInfo(char *cmdline)
-{
-    const flashGeometry_t *layout = flashfsGetGeometry();
-
-    UNUSED(cmdline);
-
-    printf("Flash sectors=%u, sectorSize=%u, pagesPerSector=%u, pageSize=%u, totalSize=%u, usedSize=%u\r\n",
-            layout->sectors, layout->sectorSize, layout->pagesPerSector, layout->pageSize, layout->totalSize, flashfsGetOffset());
-}
-
-static void cliFlashErase(char *cmdline)
-{
-    UNUSED(cmdline);
-
-    printf("Erasing...\r\n");
-    flashfsEraseCompletely();
-
-    while (!flashfsIsReady()) {
-        delay(100);
-    }
-
-    printf("Done.\r\n");
-}
-
-#ifdef USE_FLASH_TOOLS
-
-static void cliFlashWrite(char *cmdline)
-{
-    uint32_t address = atoi(cmdline);
-    char *text = strchr(cmdline, ' ');
-
-    if (!text) {
-        cliShowParseError();
-    } else {
-        flashfsSeekAbs(address);
-        flashfsWrite((uint8_t*)text, strlen(text), true);
-        flashfsFlushSync();
-
-        printf("Wrote %u bytes at %u.\r\n", strlen(text), address);
-    }
-}
-
-
-static void cliFlashRead(char *cmdline)
-{
-    uint32_t address = atoi(cmdline);
-    uint32_t length;
-    int i;
-
-    uint8_t buffer[32];
-
-    char *nextArg = strchr(cmdline, ' ');
-
-    if (!nextArg) {
-        cliShowParseError();
-    } else {
-        length = atoi(nextArg);
-
-        printf("Reading %u bytes at %u:\r\n", length, address);
-
-        while (length > 0) {
-            int bytesRead;
-
-            bytesRead = flashfsReadAbs(address, buffer, length < sizeof(buffer) ? length : sizeof(buffer));
-
-            for (i = 0; i < bytesRead; i++) {
-                cliWrite(buffer[i]);
-            }
-
-            length -= bytesRead;
-            address += bytesRead;
-
-            if (bytesRead == 0) {
-                //Assume we reached the end of the volume or something fatal happened
-                break;
-            }
-        }
-        printf("\r\n");
-    }
-}
-
-#endif
 #endif*/
 
 
@@ -2517,28 +2402,6 @@ static void cliI2cScan(char *cmdline)
     printf("I2C is not compiled for this target\r\n");
 #endif
 }
-
-/*#ifdef USE_SERIAL_1WIRE
-static void cliUSB1Wire(char *cmdline)
-{
-    int i;
-
-    if (isEmpty(cmdline)) {
-        cliPrint("Please specify a ouput channel. e.g. `1wire 2` to connect to motor 2\r\n");
-        return;
-    } else {
-        i = atoi(cmdline);
-        if (i >= 0 && i <= ESC_COUNT) {
-            printf("Switching to BlHeli mode on motor port %d\r\n", i);
-        }
-        else {
-            printf("Invalid motor port, valid range: 1 to %d\r\n", ESC_COUNT);
-        }
-    }
-    // motor 1 => index 0
-    usb1WirePassthrough(i-1);
-}
-#endif*/
 
 static void cliVersion(char *cmdline)
 {

@@ -55,7 +55,6 @@
 #include "io/gps.h"
 #include "io/gimbal.h"
 #include "io/serial.h"
-#include "io/flashfs.h"
 
 #include "telemetry/telemetry.h"
 
@@ -91,9 +90,6 @@
 
 #include "serial_msp.h"
 
-#ifdef USE_SERIAL_1WIRE
-#include "io/serial_1wire.h"
-#endif
 static serialPort_t *mspSerialPort;
 
 extern uint16_t cycleTime; // FIXME dependency on mw.c
@@ -515,43 +511,14 @@ reset:
 
 static void serializeDataflashSummaryReply(void)
 {
+    // Dataflash inexistente en u360gts (flashfs retirado en fase 10):
+    // se responde siempre "no listo" con geometria a cero.
     headSerialReply(1 + 3 * 4);
-#ifdef USE_FLASHFS
-    const flashGeometry_t *geometry = flashfsGetGeometry();
-    serialize8(flashfsIsReady() ? 1 : 0);
-    serialize32(geometry->sectors);
-    serialize32(geometry->totalSize);
-    serialize32(flashfsGetOffset()); // Effectively the current number of bytes stored on the volume
-#else
     serialize8(0);
     serialize32(0);
     serialize32(0);
     serialize32(0);
-#endif
 }
-
-#ifdef USE_FLASHFS
-static void serializeDataflashReadReply(uint32_t address, uint8_t size)
-{
-    uint8_t buffer[128];
-    int bytesRead;
-
-    if (size > sizeof(buffer)) {
-        size = sizeof(buffer);
-    }
-
-    headSerialReply(4 + size);
-
-    serialize32(address);
-
-    // bytesRead will be lower than that requested if we reach end of volume
-    bytesRead = flashfsReadAbs(address, buffer, size);
-
-    for (int i = 0; i < bytesRead; i++) {
-        serialize8(buffer[i]);
-    }
-}
-#endif
 
 static void resetMspPort(mspPort_t *mspPortToReset, serialPort_t *serialPort, mspPortUsage_e usage)
 {
@@ -1122,16 +1089,6 @@ static bool processOutCommand(uint8_t cmdMSP)
     case MSP_DATAFLASH_SUMMARY:
         serializeDataflashSummaryReply();
         break;
-
-#ifdef USE_FLASHFS
-    case MSP_DATAFLASH_READ:
-        {
-            uint32_t readAddress = read32();
-
-            serializeDataflashReadReply(readAddress, 128);
-        }
-        break;
-#endif
 
     case MSP_BF_BUILD_INFO:
         headSerialReply(11 + 4 + 4);

@@ -63,7 +63,6 @@
 #include "drivers/sonar_hcsr04.h"
 #include "rx/rx.h"
 #include "io/serial.h"
-#include "io/flashfs.h"
 #include "io/gps.h"
 #include "io/escservo.h"
 #include "io/rc_controls.h"
