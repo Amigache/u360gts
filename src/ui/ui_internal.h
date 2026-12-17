@@ -71,6 +71,11 @@ const char *ui_banner_msg(void);
 // boton (para restaurarlo al expirar).
 void ui_flash_button(lv_obj_t *btn, lv_color_t accent, bool confirm);
 
+// Re-estila un boton con un acento nuevo (acentos dinamicos de MENU/CFG:
+// toggle ON/OFF, estado wifi...). No-op si el boton esta en feedback verde
+// (el verde del press manda hasta que expire).
+void ui_button_set_accent(lv_obj_t *btn, lv_color_t accent);
+
 // Factorias de estilo (mapean draw_button/draw_card/draw_badge/draw_rect de
 // hud.cpp sobre widgets LVGL).
 lv_obj_t *ui_make_button(lv_obj_t *parent, const char *text, int x, int y,
@@ -91,6 +96,11 @@ void ui_badge_set(lv_obj_t *badge, const char *text, bool ok);
 // caso de rotacion del flush_cb y el mapeo del tactil (ccw on/off).
 void ui_set_flip180(bool flip);
 bool ui_get_flip180(void);
+
+// Un boton esta en feedback verde (2 s)? Los timers de pagina NO deben
+// re-estilar el borde de un boton flasheando (el verde ganaria/pierde
+// contra el acento dinamico); el label si se puede refrescar.
+bool ui_button_is_flashing(const lv_obj_t *btn);
 
 // ---------------------------------------------------------------------------
 // Constructores/actualizadores de pagina (ui_pages.cpp). Cada build_* crea

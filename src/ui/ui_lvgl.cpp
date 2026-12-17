@@ -142,6 +142,15 @@ void ui_set_flip180(bool flip)
         if (flip) lv_indev_clear_ccw(uiIndev); // CW: lx=799-ry, ly=rx
         else lv_indev_set_ccw(uiIndev);        // CCW: lx=ry, ly=479-rx
     }
+    // El panel fisico conserva los pixeles de la orientacion anterior: sin
+    // invalidacion TOTAL, solo las areas que LVGL re-renderice (el boton del
+    // flash, el banner...) se blitearian con la transformacion de franjas
+    // nueva y el resto quedaria "fantasma" en la orientacion vieja, con
+    // artefactos en las juntas. La screen activa entera se re-renderiza y
+    // cada franja se rota/blita ya con el caso nuevo.
+    if (ui_current_page < PAGE_COUNT && ui_screens[ui_current_page]) {
+        lv_obj_invalidate(ui_screens[ui_current_page]);
+    }
 }
 
 bool ui_get_flip180(void) { return uiFlip180; }
@@ -215,6 +224,17 @@ void ui_flash_button(lv_obj_t *btn, lv_color_t accent, bool confirm)
     else audio_play_tap();
     flashTimer = lv_timer_create(flash_restore_cb, 2000, nullptr);
     lv_timer_set_repeat_count(flashTimer, 1);
+}
+
+bool ui_button_is_flashing(const lv_obj_t *btn)
+{
+    return flashBtn == btn;
+}
+
+void ui_button_set_accent(lv_obj_t *btn, lv_color_t accent)
+{
+    if (flashBtn == btn) return; // el feedback verde manda hasta expirar
+    btn_apply_style(btn, accent, false, false);
 }
 
 // ---------------------------------------------------------------------------
@@ -726,6 +746,10 @@ void ui_lvgl_init(st7701_lcd *lcd, gt911_touch *touch)
     ui_goto_page(PAGE_HUD);
 
     lv_timer_create(hud_update_cb, 250, nullptr);
+    // Adaptadores: los update de pagina son void(void); lv_timer_cb_t exige
+    // lv_timer_t* como argumento.
+    lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_menu_page(); }, 250, nullptr);
+    lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_cfg_page(); }, 250, nullptr);
 
     Serial.printf("[ui] UI LVGL init OK: logico %dx%d rot90, buffer %lu B, partial\n",
                   LCD_V_RES, LCD_H_RES, (unsigned long)bufSize);
