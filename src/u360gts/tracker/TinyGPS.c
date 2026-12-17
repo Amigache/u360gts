@@ -20,6 +20,7 @@ You should have received a copy of the GNU Lesser General Public
 License along with this library; if not, write to the Free Software
 Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include "TinyGPS.h"
@@ -92,15 +93,12 @@ unsigned short _passed_checksum;
 // public methods
 //
 
-/* Centinelas de coma flotante: la Fase 3 restaurará los valores originales
- * (1000.0 / 1000000.0 / -1.0). Por ahora se conservan los vigentes (0.0,
- * que es lo que valían las definiciones tentativas de la cabecera). */
-/*static const float GPS_INVALID_F_ANGLE = 1000.0;
+/* Centinelas de coma flotante: valores originales restaurados en la Fase 3
+ * del plan de refactorización (la cabecera los tenía a 0.0 al provenir de
+ * definiciones tentativas sin inicializador). */
+static const float GPS_INVALID_F_ANGLE = 1000.0;
 static const float GPS_INVALID_F_ALTITUDE = 1000000.0;
-static const float GPS_INVALID_F_SPEED = -1.0;*/
-static const float GPS_INVALID_F_ANGLE = 0.0;
-static const float GPS_INVALID_F_ALTITUDE = 0.0;
-static const float GPS_INVALID_F_SPEED = 0.0;
+static const float GPS_INVALID_F_SPEED = -1.0;
 
 bool TinyGPS_encode(char c)
 {
@@ -429,7 +427,7 @@ void f_get_position(float *latitude, float *longitude, unsigned long *fix_age)
   long lat, lon;
   get_position(&lat, &lon, fix_age);
   *latitude = lat == GPS_INVALID_ANGLE ? GPS_INVALID_F_ANGLE : (lat / 1000000.0);
-  *longitude = lat == GPS_INVALID_ANGLE ? GPS_INVALID_F_ANGLE : (lon / 1000000.0);
+  *longitude = lon == GPS_INVALID_ANGLE ? GPS_INVALID_F_ANGLE : (lon / 1000000.0);
 }
 
 uint8_t f_fixtype(void){
@@ -489,7 +487,7 @@ float f_speed_kmph(void)
 
 float f_hdop(void)
 {
-	_hdop == GPS_INVALID_HDOP ? GPS_INVALID_HDOP : _hdop / 100.0;
+	return _hdop == GPS_INVALID_HDOP ? GPS_INVALID_HDOP : _hdop / 100.0;
 }
 
 bool gpsisdigit(char c) {

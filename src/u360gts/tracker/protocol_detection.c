@@ -27,6 +27,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include "config/runtime_config.h"
+#include "tracker/telemetry.h"
 
 static uint16_t protocolDetected = 0;
 uint8_t current_protocol = 0;

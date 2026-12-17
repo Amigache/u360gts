@@ -28,6 +28,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 
 #include "platform.h"
 
@@ -146,6 +147,7 @@ bool couldTelemetrySetHome(void);
 void updateCalibratePan();
 uint16_t calculateDeltaHeading(uint16_t heading1, uint16_t heading2);
 void setEpsMode(void);
+void updateEPSParams(void);
 int16_t getOffset(int16_t offset_master,int8_t offset_trim);
 void updateProtocolDetection(void);
 void protocolInit(uint16_t protocol);

@@ -22,6 +22,7 @@
 
 #include "config.h"
 #include "telemetry.h"
+#include <math.h>
 
 void processFrskyPacket(uint8_t *packet);
 void parseTelemHubByte(uint8_t c);

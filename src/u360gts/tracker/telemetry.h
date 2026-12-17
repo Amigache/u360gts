@@ -63,6 +63,7 @@ enum telemetryProviders {
 
 int16_t getTargetAlt(int16_t home_alt);
 void encodeTargetData(uint8_t c);
+void gps_encodeTargetData(uint8_t c);
 int32_t getTargetLat();
 int32_t getTargetLon();
 uint16_t getSats();

@@ -21,6 +21,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <math.h>
 #include "Arduino.h"
 #include "telemetry.h"
 #include "interpolation.h"

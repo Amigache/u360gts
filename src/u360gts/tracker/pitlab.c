@@ -1,5 +1,6 @@
 #include "config.h"
 #include "telemetry.h"
+#include <math.h>
 
 int32_t Restore_long(int idx);
 int16_t Restore_short(int idx);

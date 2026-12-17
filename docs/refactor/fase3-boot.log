@@ -1,0 +1,8 @@
+﻿[u360gts-p4] Booting... reset_reason=11
+[audio] ES8311 + NS4150 ready
+[u360gts-p4] Initializing u360gts core...
+E (5020) rpc_core: Response not received for [0x15e](Req_GetCoprocessorFwVersion)
+[  5023][E][esp32-hal-hosted.c:83] hostedHasUpdate(): Could not get slave firmware version: ESP_FAIL
+[wifi] AP u360gts-P4 UP (192.168.50.1)
+[u360gts-p4] Ready!
+

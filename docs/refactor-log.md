@@ -186,3 +186,69 @@ declaraciones) — conversión segura. Los enumeradores (`PREAMBLE1`,
 **Incidencias:** ninguna.
 
 **Siguiente fase:** Fase 3 — Bugs funcionales TinyGPS + includes + prototipos.
+
+### Fase 3 — Bugs funcionales TinyGPS + includes + prototipos — COMPLETADA (17/12/2026)
+
+**Correcciones de bugs funcionales (`tracker/TinyGPS.c`):**
+1. **Centinelas restaurados:** `GPS_INVALID_F_ANGLE = 1000.0`,
+   `GPS_INVALID_F_ALTITUDE = 1000000.0`, `GPS_INVALID_F_SPEED = -1.0`
+   (estaban a 0.0 por venir de definiciones tentativas sin inicializador;
+   desde la Fase 1 viven como `static const` en TinyGPS.c). Efecto:
+   `f_speed_mph/mps/kmph` propagan bien el centinela — una velocidad real
+   de 0 ya no se confunde con inválida.
+2. **`f_hdop()` sin `return`** (~línea 490): añadido el `return` que
+   faltaba. Antes devolvía basura (UB) que se asignaba a `telemetry_hdop`
+   (`tracker/telemetry.c:144`). Bug real corregido.
+3. **`f_get_position()` lat/lon** (~línea 432): la rama de la longitud
+   comprobaba `lat == GPS_INVALID_ANGLE` en vez de `lon`. Corregido.
+   (La versión entera `get_position` no tenía este bug.)
+
+**Includes añadidos:**
+- `<math.h>`: `TinyGPS.c` (sin/cos/sqrt/atan2), `gps_estimation.c`
+  (asin/sin/cos/atan2/fmod), `pitlab.c` (round), `frskyx.c` (pow — no
+  listado en el plan pero misma clase de warning), `main.c` (atan).
+- `<stdio.h>`: `telemetry/mfd.c` (sprintf).
+
+**Prototipos explícitos (fin de "conflicting types"):**
+- `void displayCliMode(void);` en `io/serial_cli.c` (antes del uso ~1850 y
+  la definición ~2773).
+- `void updateEPSParams(void);` en `tracker/main.c` (bloque de prototipos,
+  junto a `setEpsMode`).
+- `void gps_encodeTargetData(uint8_t c);` en `tracker/telemetry.h` +
+  `#include "tracker/telemetry.h"` en `protocol_detection.c` (la llamaba
+  sin declaración alguna).
+
+**Tests:**
+- T1: grep confirma includes (5× math.h, 1× stdio.h), 3 prototipos,
+  centinelas restauradas y `return` de f_hdop.
+- T2: SUCCESS en 46,7 s.
+- T3: **245 warnings** (264 → 245; −16 `-Wbuiltin-declaration-mismatch` y
+  −3 `conflicting types`). "implicit declaration": **0**. "multiple
+  common": 11 (sin cambios, parsers → Fase 4).
+- T4: RAM 16,8 % (54.960 B) idéntica; flash 89,4 % (1.171.770 B,
+  **+80 B** por el código real de f_hdop y las constantes restauradas);
+  `firmware.bin` 1.200.832 B (+80 B).
+- T5: flasqueo + arranque OK; log idéntico al baseline
+  (`docs/refactor/fase3-boot.log`).
+- T6: **no ejecutable** — sin módulo GPS confirmado en UART2 (49/50), la
+  CLI solo responde por TCP 23 (máquina de desarrollo no conectada a la
+  AP `u360gts-P4`) y COM49 (USB-JTAG) es solo salida. Correcciones
+  verificadas estáticamente + compilación + arranque; la validación
+  runtime de datos NMEA queda pendiente de hardware.
+
+**Warnings antes/después:** 264 → 245.
+
+**Incidencias:** (1) `frskyx.c` no estaba en el alcance del plan pero tenía
+un warning `pow` implícito — incluido (misma clase de corrección).
+(2) La sonda CLI por COM49 usó `BaseStream.Flush()` (el método `Flush()`
+de `SerialPort` no existe en .NET Framework/PS 5.1).
+
+**Nota de riesgo materializada (esperada):** `telemetry_course` y
+`telemetry_speed` pueden recibir ahora los centinelas 1000.0 / -1.0 cuando
+los campos NMEA son inválidos con fix fresco (antes recibían 0.0,
+indistinguible de un valor válido). La guarda principal de `telemetry.c`
+es `fix_age`; los consumidores downstream ven ahora marcadores explícitos
+de inválido en vez de ceros falsos — es el comportamiento original de
+TinyGPS restaurado.
+
+**Siguiente fase:** Fase 4 — Separación estado RX/TX + variables de parsers + retirar `-fcommon`.

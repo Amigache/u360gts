@@ -88,6 +88,11 @@
 
 #include "serial_cli.h"
 
+// Fase 3 del plan de refactorización: prototipo explícito antes del uso
+// y de la definición más abajo; evita la declaración implícita previa con
+// tipos en conflicto.
+void displayCliMode(void);
+
 // FIXME remove this for targets that don't need a CLI.  Perhaps use a no-op macro when USE_CLI is not enabled
 // signal that we're in cli mode
 uint8_t cliMode = 0;
