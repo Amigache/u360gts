@@ -21,7 +21,3 @@
 #include "debug.h"
 
 int16_t debug[DEBUG16_VALUE_COUNT];
-
-#ifdef DEBUG_SECTION_TIMES
-uint32_t sectionTimes[2][4];
-#endif
