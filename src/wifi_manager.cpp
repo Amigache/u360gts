@@ -3,9 +3,9 @@
 #include <WiFiUdp.h>
 #include <stdio.h>
 #include "wifi_manager.h"
-
-extern "C" void esp32_udp_telemetry_push(const uint8_t *data, size_t len);
-extern "C" uint8_t cliMode;
+// Fase 14 (P2-17): prototipos compartidos (esp32_udp_telemetry_push,
+// esp32_tcp_*, cliMode...) en include/esp32_glue.h (antes: extern local).
+#include "esp32_glue.h"
 
 #define ELRS_SSID "ExpressLRS TX Backpack 0D213D"
 #define ELRS_PASS "expresslrs"

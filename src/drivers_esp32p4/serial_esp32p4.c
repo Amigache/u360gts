@@ -8,18 +8,9 @@
 #include "drivers/serial_uart.h"
 #include "drivers/serial_usb_vcp.h"
 #include "drivers/serial_softserial.h"
-
-extern void esp32_usb_begin(void);
-extern uint8_t esp32_usb_available(void);
-extern uint8_t esp32_usb_read(void);
-extern void esp32_usb_write(uint8_t ch);
-// Wi-Fi CLI (TCP port 23) in wifi_manager.cpp
-extern uint8_t esp32_tcp_available(void);
-extern uint8_t esp32_tcp_read(void);
-extern void esp32_tcp_write(uint8_t ch);
-extern void esp32_usb_print(const char *str);
-extern void esp32_udp_out_write(uint8_t ch);
-extern uint8_t cliMode;
+// Fase 14 (P2-17): prototipos compartidos esp32_usb_*/esp32_tcp_*/
+// esp32_udp_*/cliMode en include/esp32_glue.h (antes: bloque extern local).
+#include "esp32_glue.h"
 
 // ============================================================================
 // USB VCP (via usb_cdc_bridge.cpp)

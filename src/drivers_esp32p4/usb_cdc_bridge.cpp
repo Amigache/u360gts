@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "esp32_glue.h" // Fase 14 (P2-17): prototipos de las definiciones de abajo
 
 // Guition JC4880P443: depending on which USB-C the user plugs in, the PC sees
 // either the ESP32-P4 USB-Serial/JTAG (Serial = HWCDC, ARDUINO_USB_MODE=1) or
