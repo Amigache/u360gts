@@ -786,7 +786,7 @@ typedef struct {
     ubx_nav_svinfo_channel channel[16];         // 16 satellites * 12 byte
 } ubx_nav_svinfo;
 
-enum {
+typedef enum {
     PREAMBLE1 = 0xb5,
     PREAMBLE2 = 0x62,
     CLASS_NAV = 0x01,
@@ -803,20 +803,20 @@ enum {
     MSG_CFG_RATE = 0x08,
     MSG_CFG_SET_RATE = 0x01,
     MSG_CFG_NAV_SETTINGS = 0x24
-} ubx_protocol_bytes;
+} ubx_protocol_bytes_t;
 
-enum {
+typedef enum {
     FIX_NONE = 0,
     FIX_DEAD_RECKONING = 1,
     FIX_2D = 2,
     FIX_3D = 3,
     FIX_GPS_DEAD_RECKONING = 4,
     FIX_TIME = 5
-} ubs_nav_fix_type;
+} ubx_nav_fix_type_t;
 
-enum {
+typedef enum {
     NAV_STATUS_FIX_VALID = 1
-} ubx_nav_status_bits;
+} ubx_nav_status_bits_t;
 
 // Packet checksum accumulators
 static uint8_t _ck_a;

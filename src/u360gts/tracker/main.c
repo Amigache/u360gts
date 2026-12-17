@@ -207,7 +207,7 @@ typedef enum {
 	FINDING_OUT_MAX_PWMPAN0,
 	MAX_PWMPAN0_FOUND,
 	PWMPAN0_CALCULATED_WITH_SUCCESS
-};
+} pwmPanState_t;
 uint8_t pwmPanState = PWMPAN0_UNKNOWN;
 //TARGET/TRACKER POSITION
 // The target position (lat/lon)
@@ -277,7 +277,7 @@ typedef enum {
 	TRIM_STATE_ENABLED,
 	DISABLING_TRIM_STATE,
 	TRIM_STATE_DISABLED_BY_USER
-};
+} trimState_t;
 
 uint8_t OFFSET_TRIM_STATE = TRIM_STATE_DISABLED;
 uint8_t EPS_MODE;

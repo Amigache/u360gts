@@ -146,3 +146,43 @@ redundantes de `runtime_config.h:115`, `imu.c:76`, `compass.c:86-88` y
 limpieza fina corresponde a fases posteriores).
 
 **Siguiente fase:** Fase 2 — Enums colgantes y typedef anónimos.
+
+### Fase 2 — Enums colgantes y typedef anónimos — COMPLETADA (17/12/2026)
+
+**Ficheros modificados:**
+- `flight/mixer.h:98-115`: `enum { ... } inputSource_e;` → `typedef enum { ... }
+  inputSource_e;`. Antes declaraba una **variable COMMON** `inputSource_e` en
+  los 19 .o que incluyen la cabecera; ahora es un tipo.
+- `io/gps.c:789-806`: `} ubx_protocol_bytes;` → `typedef enum { ... }
+  ubx_protocol_bytes_t;`
+- `io/gps.c:808-815`: `} ubs_nav_fix_type;` → `typedef enum { ... }
+  ubx_nav_fix_type_t;` (corrige el typo `ubs` → `ubx`).
+- `io/gps.c:817-819`: `} ubx_nav_status_bits;` → `typedef enum { ... }
+  ubx_nav_status_bits_t;`
+- `tracker/main.c:203-210`: `typedef enum { ... };` (typedef sin
+  declarador → warning "useless storage class specifier in empty
+  declaration") → `... } pwmPanState_t;`
+- `tracker/main.c:275-280`: ídem → `... } trimState_t;`
+
+**Verificación previa (T1):** grep confirmó que los 4 nombres NO se usaban
+como tipo ni como variable en ningún sitio (sólo existían en sus propias
+declaraciones) — conversión segura. Los enumeradores (`PREAMBLE1`,
+`FIX_NONE`, `TRIM_STATE_*`, `PWMPAN0_*`, `INPUT_*`) no cambian.
+
+**Tests:**
+- T1: `nm firmware.elf` → los símbolos `inputSource_e`, `ubx_protocol_bytes`,
+  `ubs_nav_fix_type`, `ubx_nav_status_bits` **ya no existen**.
+- T2: SUCCESS en 47,0 s.
+- T3: **264 warnings** (285 → 264; −19 "multiple common of inputSource_e" y
+  −2 "useless storage class specifier"). "multiple common" restantes: **11**
+  (todos variables de parsers → Fase 4).
+- T4: RAM 16,8 % (54.960 B, **−12 B** al eliminarse los COMMON fantasma),
+  flash 89,4 % idéntica, `firmware.bin` 1.200.752 B idéntico.
+- T5: flasqueo + arranque OK; log idéntico al baseline
+  (`docs/refactor/fase2-boot.log`).
+
+**Warnings antes/después:** 285 → 264.
+
+**Incidencias:** ninguna.
+
+**Siguiente fase:** Fase 3 — Bugs funcionales TinyGPS + includes + prototipos.
