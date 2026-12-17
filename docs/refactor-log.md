@@ -947,3 +947,150 @@ estática ✓ + hardware pendiente.
 
 **Siguiente fase:** Fase 10 — Código muerto de I/O/sensores/RX (decisión D3:
 protocolos RX serial sbus/sumd/sumh/xbus/spektrum, ~1.450 líneas).
+
+### Fase 10 — Código muerto de I/O/sensores/RX — COMPLETADA (17/12/2026)
+
+Ejecutada con 8 sub-commits de código (10.1-10.8, uno por paso/grupo del
+plan) más el commit de documentación/evidencias. Regla de la fase (riesgo
+ALTO): grep+nm antes de cada borrado y sub-commits por grupo para que cada
+parte sea revertible de forma independiente. Total: 49 ficheros,
++25/−7118 líneas (neto −7093).
+
+**Commits:**
+- `e5b56c3` — 10.1: subsistema blackbox.
+- `384c22b` — 10.2: subsistema ledstrip/ws2811.
+- `22fff75` — 10.3: subsistemas serial_1wire + flashfs.
+- `6ba2cee` — 10.4: subsistema sonar + recorte de barometer.
+- `7b63d8f` — 10.5: pipeline RX serial + superficie muerta de rx.c
+  (decisión D3=a).
+- `e0a8efc` — 10.6: statusindicator (warningLed).
+- `4bc085e` — 10.7: bloques `#if 0` y comentados de display.c.
+- `9e748f9` — 10.8: ramas de boards muertos en config.c.
+- (siguiente) — documentación, evidencias y tag `fase-10-fin`.
+
+**Cambios:**
+
+1. **10.1 (paso 1):** borrado `blackbox/` completo (5 ficheros:
+   `blackbox.c/h`, `blackbox_io.c/h`, `blackbox_fielddefs.h`; −2446) e
+   includes fuera. Eliminados `mspAllocateSerialPorts` + `extern
+   trackerSerial` (su único llamador era `blackbox_io.c`). Conservados:
+   `resetMspPort`, `FEATURE_BLACKBOX`, `blackbox_baudrateIndex`, `BOXBLACKBOX`
+   (infraestructura de configuración serial) y los bloques `#ifdef BLACKBOX`
+   inactivos de pid.c/serial_cli.c/config.c (nunca compilaron; mismo criterio
+   que fase 9: limpieza futura).
+2. **10.2 (paso 2):** borrados `io/ledstrip.c/h` +
+   `drivers/light_ws2811strip.h` (−1213); includes fuera de 7 ficheros.
+   Conservados los defines `MSP_LED_*`/`MSP_DATAFLASH_*`/`MSP_SET_1WIRE`
+   como constantes numeradas del protocolo MSP y
+   `FEATURE_LED_STRIP`/`useLEDStrip`/`NVIC_PRIO_WS2811_DMA` para fase 13.
+   `drivers/light_led.h` se conserva: 12 consumidores vivos.
+3. **10.3 (paso 3):** borrados `io/serial_1wire.c/h` + `io/flashfs.c/h`
+   (911 líneas). Fuera el bloque de comentario del cmdTable de serial_cli
+   (:265-272); fuera el bloque CLI de flashfs dentro de un comentario largo
+   conservando su cerrador `#endif*/`; `serializeDataflashSummaryReply`
+   colapsado a rama cero. +2/−1096.
+4. **10.4 (paso 4):** borrados `sensors/sonar.c/h` +
+   `drivers/sonar_hcsr04.h`. `barometer.c` 180→39 y `barometer.h` 49→35 a la
+   superficie BaroAlt-only (lectores vivos: frsky.c/smartport.c); fuera
+   `baro`/`calibratingB`/`baroPressure`/`baroTemperature`. Conservada la
+   enum `SENSOR_SONAR` (viva en serial_msp.c:634); macro muerta
+   `CALIBRATING_BARO_CYCLES` conservada (residuo anotado). Casos
+   `MSP_ALTITUDE`/`MSP_SONAR_ALTITUDE` colapsados a `serialize32(0)`
+   (casos vivos, valor cero). +9/−383.
+5. **10.5 (paso 5, decisión D3=a):** fuera 10 ficheros de protocolos RX
+   serial (`rx/sbus`, `rx/spektrum`, `rx/sumd`, `rx/sumh`, `rx/xbus` en .c/.h;
+   ~1.238 líneas). `rx.c` 605→212: pipeline muerto + helpers + estado fuera;
+   superficie viva conservada (`rxInit`, `rxPwmInit`, `ppmRead`,
+   `useRxConfig`, `resetAllRxChannelRangeConfigurations`, `parseRcChannels`,
+   `suspendRxSignal`/`resumeRxSignal`, superficie RSSI, `nullReadRawRC`,
+   `rcReadRawFunc`, `rcData`). `rx.h`: enums, constantes `PARALLEL_PWM` y
+   declaraciones muertas fuera; **conservadas con comentario** las
+   declaraciones de `rxIsReceivingSignal`/`rxAreFlightChannelsValid` (las
+   únicas referencias restantes viven en cadenas muertas de rc_controls.c —
+   fase 13). Fuera `pwmReadRawRC` de pwm.c; 7 declaraciones muertas de
+   pwm_rx.h; los 4 stubs PPM de fase 5 de pwm_esp32p4.c (los vivos
+   `ppmRead`/`pwmRxInit` se quedan); `updateRxStatus` fuera de display.c;
+   include de `rx/spektrum.h` fuera de serial_cli.c + math.c. Conservados:
+   `MAX_AUX_CHANNEL_COUNT` (serial_cli.c), `PWM_RANGE_ZERO`/`PWM_RANGE_MIDDLE`
+   (fase 13), `DEFAULT_SERVO_*` (config.c/mixer.c), campos `serialrx_provider`/
+   `spektrum_sat_bind` de rxConfig (config persistida, serializada por MSP y
+   referenciada por CLI). Residuo anotado: `suspendRxSignalUntil`/
+   `skipRxSamples` quedan write-only (fase 13). +10/−1701.
+6. **10.6 (paso 6):** borrados `io/statusindicator.c/h` (−122). Fuera las 6
+   llamadas no-op de beeper.c (`beeperSilence`/`beeperUpdate`) + include;
+   fuera el include vestigial de gyro.c. Las macros `LED0_*`/`LED1_*` de
+   light_led.h se conservan (usuarios vivos: io/gps.c, compass_hmc5883l.c,
+   sensors/compass.c, tracker/main.c). Ver incidentes (1): la premisa del
+   plan era parcialmente falsa pero el efecto funcional era cero.
+7. **10.7 (paso 7):** display.c (−52): fuera el bloque `#if 0` de
+   `fillScreenWithCharacters`, el bloque `#if 0` de debug[0..3] (dentro de la
+   página GPS), el callsite comentado `/*if (!armedState) {...}*/` y la
+   definición comentada de `updateFailsafeStatus` (su único callsite era ese
+   bloque). El fichero se conserva: `updateDisplay` está vivo (lo llaman
+   tracker/main.c:504 e io/gps.c:1063); la limpieza profunda queda como
+   trabajo futuro documentado (FEATURE_DISPLAY apagado en runtime, auditoría
+   §6.2).
+8. **10.8 (paso 8):** config.c (−105; fichero cp1252 — round-trip
+   ISO-8859-1 con aserciones de contenido por índice y unicidad de
+   marcadores antes de borrar). Fuera ramas con macros no definidas en todo
+   el repo: bloque CJMCU/SPARKY/COLIBRI_RACE/MOTOLAB y
+   BOARD_HAS_VOLTAGE_DIVIDER (cuerpos solo-comentados), rama COLIBRI_RACE
+   (activaba FEATURE_LED_STRIP/FEATURE_FAILSAFE inexistentes) y
+   ALIENWII32+ALIENWIIF3 (activaba FEATURE_RX_SERIAL —pipeline eliminado en
+   10.5— y 8 customMotorMixer). Conservadas las estructuras CC3D y
+   BRUSHED_MOTORS: son if/else con `#else` vivo (defaults de mixerMode/
+   motor_pwm_rate de este target), no ramas muertas. `pid.c:315`
+   (`#ifdef ALIENWII32`) queda fuera del alcance de este paso; anotado para
+   fase 13. Cambio de comportamiento: cero (las ramas nunca compilaron).
+
+**Tests:**
+- T1 (grep+nm por grupo): cero referencias vivas antes de cada borrado
+  (`blackbox*`/`mspAllocateSerialPorts`, `ledstrip`/`ws2811`,
+  `serial_1wire`/`flashfs`, `sonar`/`baro*`, protocolos RX, `warningLed*`,
+  `updateRxStatus`, macros de boards). Caveats de nm documentados en los
+  commits: cadenas muertas gc-sectioned sin errores de enlace.
+- T2: build SUCCESS tras cada sub-commit (10.5: 45,3 s; 10.6: 45,1 s;
+  10.7: 13,3 s; 10.8: 13,4 s; 10.1-10.4 verificados en su momento). Repo
+  compilable en todo momento.
+- T3: clean build SUCCESS en 44,9 s. **225 → 225 warnings (Δ0)**: 188
+  command-line `-Wno-*` + 37 de código real (idénticos desde fase 4, mismos
+  ficheros). "multiple common"/"multiple definition"/"implicit declaration":
+  **0**. Ningún warning nuevo en ficheros tocados por la fase. Evidencia:
+  `docs/refactor/fase10-build.log`.
+- T4: RAM 16,6 % (54.516 B, **−80**: −72 en 10.5 — `rcInvalidPulsPeriod`
+  18×uint32 que nadie leía — y −8 en 10.6); flash 89,3 % (1.170.256 B,
+  **−170**: −110 en 10.5, −60 en 10.6); `firmware.bin` 1.199.472 B
+  (**−160**). 10.1-10.4/10.7/10.8 sin cambio de métricas (peso muerto solo
+  de fuente o nunca compilado). Ninguna métrica crece.
+- T5: flasqueo SUCCESS en 36,6 s (1.199.472 B escritos, hash verificado).
+  Captura de arranque RTS-only en COM49: reset `rst:0x17
+  (CHIP_USB_UART_RESET)`, boot `SPI_FAST_FLASH_BOOT` y todas las líneas
+  esperadas (las 5 del plan §3.3 + las 2 de ruido benigno del coprocesador;
+  timestamp `rpc_core` 3520 ms igual que en fase 6/9). Evidencia:
+  `docs/refactor/fase10-boot.log`.
+- T6: verificación estática — superficie RX viva intacta (rxInit/rxPwmInit/
+  ppmRead/parseRcChannels…), `updateDisplay` intacto, servos y CLI/MSP sin
+  cambios funcionales (casos MSP colapsados a cero siguen vivos).
+  Validación hardware pendiente junto con T6(b) de Fase 7 (rumbo brújula a
+  400 kHz, necesita MAG conectado).
+
+**Warnings antes/después:** 225 → 225 (Δ0, ninguno nuevo).
+
+**Incidencias:** (1) La premisa del paso 6 del plan ("warningLed* no está
+enlazado") era parcialmente falsa: nm muestra `warningLedEnable/
+Disable/Refresh` enlazados (los llamaba beeper.c). Resolución: LED1 no está
+definido en este target (tracker/main.c:686 lo documenta) → las macros
+`LED1_*` son no-op → la cadena entera carece de efecto observable; se
+eliminó según la intención del plan. (2) Desplazamientos de numeración
+entre la auditoría y el estado actual (p. ej. display.c −12 tras eliminar
+`updateRxStatus` en 10.5): remapeados antes de cada paso. (3) config.c es
+cp1252: edición vía round-trip ISO-8859-1 con aserciones de contenido por
+índice y unicidad de marcadores antes de borrar.
+
+**Aceptación (plan §Fase 10):** build SUCCESS ✓; ~4.000+ líneas eliminadas:
+**−7.093 neto** (umbral superado en un 77 %) ✓; upload + arranque OK ✓;
+T6 funcional (GPS/brújula/HUD/CLI/servos): verificación estática ✓ +
+hardware pendiente.
+
+**Siguiente fase:** Fase 11 — Higiene de build (retirar los 9 flags
+`-Wno-*` de platformio.ini:22-30).
