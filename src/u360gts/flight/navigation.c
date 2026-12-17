@@ -68,7 +68,6 @@ uint16_t GPS_distanceToHome;        // distance to home point in meters
 int16_t GPS_directionToHome;        // direction to home or hol point in degrees
 
 static int16_t nav[2];
-static int16_t nav_rated[2];               // Adding a rate controller to the navigation to make it smoother
 navigationMode_e nav_mode = NAV_MODE_NONE;    // Navigation mode
 
 static gpsProfile_t *gpsProfile;
@@ -140,7 +139,6 @@ typedef struct {
     float derivative;
 } PID;
 
-static PID posholdPID[2];
 static PID poshold_ratePID[2];
 static PID navPID[2];
 
@@ -366,19 +364,6 @@ void GPS_reset_home_position(void)
 }
 
 // reset navigation (stop the navigation processor, and clear nav)
-void GPS_reset_nav(void)
-{
-    int i;
-
-    for (i = 0; i < 2; i++) {
-        GPS_angle[i] = 0;
-        nav_rated[i] = 0;
-        nav[i] = 0;
-        reset_PID(&posholdPID[i]);
-        reset_PID(&poshold_ratePID[i]);
-        reset_PID(&navPID[i]);
-    }
-}
 
 // Get the relevant P I D values and set the PID controllers
 void gpsUsePIDs(pidProfile_t *pidProfile)
@@ -419,19 +404,6 @@ static void GPS_calc_longitude_scaling(int32_t lat)
 ////////////////////////////////////////////////////////////////////////////////////
 // Sets the waypoint to navigate, reset neccessary variables and calculate initial values
 //
-void GPS_set_next_wp(int32_t *lat, int32_t *lon)
-{
-    GPS_WP[LAT] = *lat;
-    GPS_WP[LON] = *lon;
-
-    GPS_calc_longitude_scaling(*lat);
-    GPS_distance_cm_bearing(&GPS_coord[LAT], &GPS_coord[LON], &GPS_WP[LAT], &GPS_WP[LON], &wp_distance, &target_bearing);
-
-    nav_bearing = target_bearing;
-    GPS_calc_location_error(&GPS_WP[LAT], &GPS_WP[LON], &GPS_coord[LAT], &GPS_coord[LON]);
-    original_target_bearing = target_bearing;
-    waypoint_speed_gov = gpsProfile->nav_speed_min;
-}
 
 ////////////////////////////////////////////////////////////////////////////////////
 // Check if we missed the destination somehow
@@ -640,97 +612,6 @@ static int32_t wrap_36000(int32_t angle)
     if (angle < 0)
         angle += 36000;
     return angle;
-}
-
-void updateGpsStateForHomeAndHoldMode(void)
-{
-    float sin_yaw_y = sin_approx(heading * 0.0174532925f);
-    float cos_yaw_x = cos_approx(heading * 0.0174532925f);
-    if (gpsProfile->nav_slew_rate) {
-        nav_rated[LON] += constrain(wrap_18000(nav[LON] - nav_rated[LON]), -gpsProfile->nav_slew_rate, gpsProfile->nav_slew_rate); // TODO check this on uint8
-        nav_rated[LAT] += constrain(wrap_18000(nav[LAT] - nav_rated[LAT]), -gpsProfile->nav_slew_rate, gpsProfile->nav_slew_rate);
-        GPS_angle[AI_ROLL] = (nav_rated[LON] * cos_yaw_x - nav_rated[LAT] * sin_yaw_y) / 10;
-        GPS_angle[AI_PITCH] = (nav_rated[LON] * sin_yaw_y + nav_rated[LAT] * cos_yaw_x) / 10;
-    } else {
-        GPS_angle[AI_ROLL] = (nav[LON] * cos_yaw_x - nav[LAT] * sin_yaw_y) / 10;
-        GPS_angle[AI_PITCH] = (nav[LON] * sin_yaw_y + nav[LAT] * cos_yaw_x) / 10;
-    }
-}
-
-void updateGpsWaypointsAndMode(void)
-{
-    bool resetNavNow = false;
-    static bool gpsReadyBeepDone = false;
-
-    if (STATE(GPS_FIX) && GPS_numSat >= 5) {
-
-        //
-        // process HOME mode
-        //
-        // HOME mode takes priority over HOLD mode.
-
-        if (IS_RC_MODE_ACTIVE(BOXGPSHOME)) {
-            if (!FLIGHT_MODE(GPS_HOME_MODE)) {
-
-                // Transition to HOME mode
-                ENABLE_FLIGHT_MODE(GPS_HOME_MODE);
-                DISABLE_FLIGHT_MODE(GPS_HOLD_MODE);
-                GPS_set_next_wp(&GPS_home[LAT], &GPS_home[LON]);
-                nav_mode = NAV_MODE_WP;
-                resetNavNow = true;
-            }
-        } else {
-            if (FLIGHT_MODE(GPS_HOME_MODE)) {
-
-                // Transition from HOME mode
-                DISABLE_FLIGHT_MODE(GPS_HOME_MODE);
-                nav_mode = NAV_MODE_NONE;
-                resetNavNow = true;
-            }
-
-            //
-            // process HOLD mode
-            //
-
-            if (IS_RC_MODE_ACTIVE(BOXGPSHOLD) && areSticksInApModePosition(gpsProfile->ap_mode)) {
-                if (!FLIGHT_MODE(GPS_HOLD_MODE)) {
-
-                    // Transition to HOLD mode
-                    ENABLE_FLIGHT_MODE(GPS_HOLD_MODE);
-                    GPS_hold[LAT] = GPS_coord[LAT];
-                    GPS_hold[LON] = GPS_coord[LON];
-                    GPS_set_next_wp(&GPS_hold[LAT], &GPS_hold[LON]);
-                    nav_mode = NAV_MODE_POSHOLD;
-                    resetNavNow = true;
-                }
-            } else {
-                if (FLIGHT_MODE(GPS_HOLD_MODE)) {
-
-                    // Transition from HOLD mode
-                    DISABLE_FLIGHT_MODE(GPS_HOLD_MODE);
-                    nav_mode = NAV_MODE_NONE;
-                    resetNavNow = true;
-                }
-            }
-        }
-        if (!gpsReadyBeepDone) {            //if 'ready' beep not yet done
-            beeper(BEEPER_READY_BEEP);      //do ready beep now
-            gpsReadyBeepDone = true;        //only beep once
-        }
-    } else {
-        if (FLIGHT_MODE(GPS_HOLD_MODE | GPS_HOME_MODE)) {
-
-            // Transition from HOME or HOLD mode
-            DISABLE_FLIGHT_MODE(GPS_HOME_MODE);
-            DISABLE_FLIGHT_MODE(GPS_HOLD_MODE);
-            nav_mode = NAV_MODE_NONE;
-            resetNavNow = true;
-        }
-    }
-
-    if (resetNavNow) {
-        GPS_reset_nav();
-    }
 }
 
 #endif

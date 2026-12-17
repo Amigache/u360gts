@@ -187,7 +187,6 @@ struct rxConfig_s;
 
 extern int16_t servo[MAX_SUPPORTED_SERVOS];
 bool isMixerUsingServos(void);
-void writeServos(void);
 void filterServos(void);
 #endif
 
@@ -216,7 +215,6 @@ void loadCustomServoMixer(void);
 int servoDirection(int servoIndex, int fromChannel);
 #endif
 void mixerResetDisarmedMotors(void);
-void mixTable(void);
 void writeMotors(void);
 void stopMotors(void);
 void StopPwmAllMotors(void);
