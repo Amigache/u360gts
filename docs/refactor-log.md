@@ -2191,7 +2191,7 @@ Documentación completa del port: `docs/port-ui-lvgl.md`.
 | C3 | `6582172` | Páginas DIAG y WIFI (servos, contadores, acentos wifi) |
 | C4 | `e2a4f68` | Páginas WIFI SCAN y PASS, teclado QWERTY (bucle de `lv_button`) y **fix del pool LVGL en PSRAM** (`u360_lv_mem_pool_alloc`, 192 KB) |
 | C5 | `89f5fe2` | Limpieza: fuera `hud.cpp`/`hud.h` (1.164 líneas, dead code), docs del port, corrección de comentarios |
-| C6 | `a60acef` | Podado de restos de la vieja UI: 6 métodos muertos del wrapper LCD + comentarios obsoletos (métricas idénticas) |
+| C6 | `777ef7c` | Podado de restos de la vieja UI: 6 métodos muertos del wrapper LCD + comentarios obsoletos (métricas idénticas) |
 
 ### Decisiones clave (detalles en `docs/port-ui-lvgl.md`)
 
