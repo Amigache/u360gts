@@ -1227,3 +1227,96 @@ build SUCCESS ✓; log de warnings registrado: 225 → 37 (−84 % vs Fase 10;
 −93 % vs baseline 521) ✓; upload + arranque OK ✓.
 
 **Siguiente fase:** Fase 12 — MAVLink vendorizado + excluir LCD RGB.
+
+### Fase 12 — MAVLink vendorizado + excluir LCD RGB — COMPLETADA (17/12/2026)
+
+Ejecutada en 2 sub-commits (uno por tema, como pide el plan) más el
+commit de documentación/evidencias. Total: 261 ficheros, +7/−116.747
+líneas (neto −116.740).
+
+**Commits:**
+- `0210ed6` — 12.1: purga del árbol mavlink vendorizado (256 ficheros,
+  −116.292 líneas).
+- `fc2749e` — 12.2: exclusión de la ruta RGB del ST7701 (5 ficheros,
+  neto −448).
+- (siguiente) — documentación, evidencias y tag `fase-12-fin`.
+
+**12.1 — MAVLink:** el árbol `src/u360gts/telemetry/mavlink/` tenía 491
+ficheros / 224.397 líneas pero solo se alcanza desde
+`telemetry/mavlink.c:41` (`#include "telemetry/mavlink/common/mavlink.h"`).
+Se trazó el grafo real de includes y se conservó SOLO lo alcanzable:
+- `common/` completo MENOS `testsuite.h` (14.895 líneas de tests del
+  generador): common.h, mavlink.h, version.h + 221 `mavlink_msg_*.h`
+  (sin includes propios).
+- Raíz: los 7 .h necesarios (protocol.h, mavlink_types.h,
+  mavlink_helpers.h, checksum.h, mavlink_conversions.h,
+  mavlink_sha256.h y mavlink_get_info.h — este último incluido por
+  common.h:2944 bajo `COMMON_XML_HASH == PRIMARY_XML_HASH`, que es TRUE:
+  ambos valen 9100490121178045632).
+- **DESVIACIÓN del plan (documentada):** `standard/` y `minimal/`
+  figuraban en la lista de dialectos a borrar, pero common.h:2937
+  incluye `../standard/standard.h` SIN condiciones y standard.h:52
+  incluye `../minimal/minimal.h` SIN condiciones; borrarlos rompe el
+  build. Se conservaron 4 ficheros pequeños (~1.174 líneas):
+  standard.h, minimal.h + mavlink_msg_heartbeat.h +
+  mavlink_msg_protocol_version.h. El propio plan dicta "el grafo real
+  lo dicta" y su verificación crítica la hace el build.
+- Fuera: 16 directorios completos (all, ardupilotmega, ASLUAV, AVSSUAS,
+  csAirLink, cubepilot, development, icarous, matrixpilot,
+  message_definitions, paparazzi, python_array_test, storm32, test,
+  ualberta, uAvionix) + testsuite.h de common/standard/minimal +
+  mavlink.h/version.h de standard/minimal = 256 ficheros, 116.292
+  líneas. El árbol queda en 235 ficheros / 108.105 líneas.
+- `MAVLINK_COMMAND_24BIT` y los defines de protocolo los aporta
+  common/mavlink.h (guardas `#ifndef`), no los dialectos borrados. Sin
+  cambios en platformio.ini (no hay src_filter ni flags mavlink) ni en
+  cabeceras vendorizadas.
+
+**12.2 — LCD RGB:** el panel del proyecto es MIPI-DSI (st7701_lcd.cpp
+fija `.use_mipi_interface = 1` siempre) pero la ruta RGB del driver
+vendorizado ST7701 de Espressif se compilaba y quedaba en el firmware
+(auditoría §6.2: `nm` encuentra esp_lcd_new_panel_st7701_rgb).
+- esp_lcd_st7701.c (despachador): fuera la rama RGB (`#if
+  SOC_LCD_RGB_SUPPORTED`); queda solo MIPI.
+- esp_lcd_st7701_rgb.c: borrado (386 líneas).
+- esp_lcd_st7701_interface.h: fuera la declaración de
+  esp_lcd_new_panel_st7701_rgb.
+- esp_lcd_st7701.h: fuera las macros muertas
+  ST7701_PANEL_IO_3WIRE_SPI_CONFIG y
+  ST7701_480_480_PANEL_60HZ_RGB_TIMING (con sus banners y docblocks);
+  renombrada ST7701_480_360_PANEL_60HZ_DPI_CONFIG →
+  ST7701_480_800_PANEL_60HZ_DPI_CONFIG: la macro configura h_size=480 /
+  v_size=800 ("360" era errata — auditoría §6.2; el código usa 480x800
+  de forma consistente: st7701_lcd.cpp:21-22 y pins_config.h:3-4).
+  Callsite actualizado en st7701_lcd.cpp.
+- Fuera de alcance (anotado en el commit): el miembro rgb_config de la
+  struct vendor y los flags mirror_by_cmd/enable_io_multiplex
+  (solo-RGB) siguen en esp_lcd_st7701.h; el bloque comentado de
+  esp_lcd_st7701.c:19 corresponde a la fase 13.
+
+**Tests:** T1 grep: todos los includes restantes resuelven dentro del
+árbol conservado; sin referencias a testsuite/dialectos borrados (los
+hits de "storm32/ardupilot/paparazzi" son enums/comentarios de
+common.h/minimal.h, no includes). T2 clean build SUCCESS en ambos
+sub-ciclos. T3 al cierre: clean build SUCCESS 46,1 s, 163 unidades (−1:
+rgb.c), 37 warnings (idénticos a fase-11-fin: la purga no añade
+ninguno; los ~30 MAVLink packed-member provienen del código generado
+conservado). T4: RAM 53.712 B (−804 B vs fase-11-fin) y flash
+1.152.992 B (−17.270 B); firmware.bin 1.182.192 B (−17.280 B) — rgb.c
+dejaba código en el firmware, como señalaba la auditoría. T5: flasqueo
+SUCCESS 36,5 s (1.182.192 B escritos, hash verificado); arranque
+RTS-only en COM49: secuencia completa hasta `Ready!` (mismo ruido
+benigno rpc_core/hosted de fases previas). T6: `lcd.begin()`
+(main.cpp:39) se ejecuta ANTES de `Ready!` (main.cpp:62), de modo que
+el arranque completo prueba que la ruta MIPI (DSI bus → DBI → DPI →
+panel → reset → init, todo con ESP_ERROR_CHECK) inicializa sin
+panic; la confirmación visual del HUD queda para el usuario. Evidencia:
+`docs/refactor/fase12-build.log` y `docs/refactor/fase12-boot.log`.
+
+**Aceptación (plan §Fase 12):** build SUCCESS ✓; ~107.900 líneas menos
+en el repo ✓ (real: −116.740 neto — la estimación del plan no incluía
+common/testsuite.h (14.895) ni la ruta RGB); LCD MIPI funciona ✓ (boot
+sin panic + orden de init; visual pendiente de usuario); upload +
+arranque OK ✓.
+
+**Siguiente fase:** Fase 13 — Micro-fixes + higiene del repo + documentación.
