@@ -1092,5 +1092,138 @@ cp1252: edición vía round-trip ISO-8859-1 con aserciones de contenido por
 T6 funcional (GPS/brújula/HUD/CLI/servos): verificación estática ✓ +
 hardware pendiente.
 
-**Siguiente fase:** Fase 11 — Higiene de build (retirar los 9 flags
+**Siguiente fase:** Fase 11 - Higiene de build (retirar los 9 flags
 `-Wno-*` de platformio.ini:22-30).
+
+### Fase 11 — Higiene de build: retirar los 9 flags `-Wno-*` — COMPLETADA (17/12/2026)
+
+Ejecutada en 7 sub-ciclos (un commit por flag/grupo), cada sub-ciclo
+verificado con build (T2) y con tests de hardware (T5) tras los
+sub-ciclos 3-4 y al cierre de fase. Método del plan: retirar un flag →
+compilar → clasificar → corregir de raíz (sin supresiones) → recompilar
+hasta 0 de esa clase. Las clases no activas por defecto en GCC (format,
+unused-\*, sign-compare, pointer-sign) se verificaron con la forma
+positiva como herramienta temporal de enumeración, retirada del estado
+final de cada sub-ciclo (el plan retira flags, no añade).
+
+**Commits:**
+- `c324f6d` — 11.1: `-Wno-implicit-function-declaration` (22 llamadas sin
+  declaración corregidas; GCC 14 trata esta clase como ERROR por defecto).
+- `2c9ef2e` — 11.2: `-Wno-return-type` (0 diagnósticos: clase ya limpia
+  en fases 3/10).
+- `d67b4b7` — 11.3: `-Wno-format` (2 bugs reales de formato corregidos).
+- `0b4f38e` — 11.4: `-Wno-unused-variable`/`-Wno-unused-but-set-variable`
+  (14 warnings corregidos).
+- `761b21a` — 11.5: `-Wno-sign-compare` (0 diagnósticos; clase verificada
+  limpia con test de control en el toolchain).
+- `528eaea` — 11.6: `-Wno-pointer-sign` (2 corregidos + overflow de
+  `get_datetime`).
+- `2a800bf` — 11.7: `-Wno-incompatible-pointer-types`/`-Wno-int-conversion`
+  (7 errores corregidos; GCC 14 trata ambas clases como ERROR).
+- (siguiente) — documentación, evidencias y tag `fase-11-fin`.
+
+**Trayectoria de warnings:** 225 (fase-10-fin) → 178 (11.1) → 178 → 178 →
+178 → 178 → 131 (11.6) → **37** (11.7). CLI: 141 → 0 (los avisos
+"valid for C/ObjC but not for C++" desaparecieron con los flags). Total
+respecto del baseline: 521 → 37 (−93 %). Los 37 restantes son ajenos a
+las 9 clases de la fase: MAVLink generado packed-member (~30; no se
+añadió `-Wno-address-of-packed-member` porque no fue necesario — el plan
+lo admite solo "si fuera necesario"), Arduino.h redefiniciones (3),
+typeconversion.c discarded-qualifiers (1), wifi_manager.cpp volatile (3).
+
+**Detalle por sub-ciclo:**
+
+1. **11.1:** GCC 14 hace de implicit-function-declaration ERROR por
+   defecto; las 22 llamadas se enumeraron con un temporal
+   `-Wno-error=implicit-function-declaration` (retirado antes de
+   commitear). Fixes de raíz: decl de `cliEnter` en serial_cli.h; include
+   de `drivers/pwm_output.h` en serial_cli.c/main.c (`pwmWriteServo`);
+   forward-decl de `gpsstrcmp` en TinyGPS.c; 8 decls
+   `*_encodeTargetData` en tracker/telemetry.h; decl de `TinyGPS_stats`
+   en TinyGPS.h; `millis()` vía platform.h + drivers/system.h (TinyGPS.c,
+   gps_estimation.c, protocol_detection.c). Warnings 225→178 (−47 CLI;
+   37 reales, 0 nuevos).
+2. **11.2:** 0 diagnósticos (la clase ya estaba limpia: `f_hdop` arreglada
+   en fase 3, `isRxDataDriven` eliminada en fase 10). 178 sin cambios.
+3. **11.3:** `-Wformat` no está activa por defecto (requiere -Wall): el
+   retiro es un no-op; se usó como herramienta temporal y solo dio 4
+   artefactos de nanoprintf.h (header vendorizado: common/printf.h
+   redirige `printf`→`tfp_printf` y corrompe el atributo
+   `format(printf,...)`). Los 2 bugs reales los encontró la lectura de
+   código (auditoría): el `%` colgante de `cliRssi` (serial_cli.c) y
+   `serialize16` en telemetry/mfd.c (`%u\0` + `temp[5]` que desbordaba
+   con valores negativos/5 dígitos → `%d` + `temp[8]`). Documentado para
+   fase 13: `tfp_printf`/`tfp_sprintf` se declaran SIN atributo `format`
+   → `-Wformat` es ciego a las llamadas redirigidas.
+4. **11.4:** forma positiva como herramienta temporal: 14 warnings, todos
+   en código del proyecto (sin avalancha). Fixes de raíz: config.c
+   (`status`/`wordOffset`/`attemptsRemaining` movidas dentro de la rama
+   `#else` non-ESP32P4, su único consumidor), mixer.c (`int i` huérfano),
+   serial_cli.c (`buf` sin usar; `lookupTableBlackboxDevice` envuelta en
+   `#ifdef BLACKBOX`, consistente con el patrón GPS y con su único uso),
+   forward.c (`CYCLETIME` + `lastCycleTime`/`cycleNum`), ltm.c (residuos
+   nmea + `yaw`), rvosd.c (static `alt`/`sats`), st7701_lcd.cpp (`TAG`
+   marcado `[[maybe_unused]]`: solo lo consumen `ESP_LOGI` que la
+   configuración de log del framework expande a no-ops).
+5. **11.5:** 0 diagnósticos con la forma positiva; la clase se verificó
+   funcionando con un test de control (comparación int32_t < uint32_t
+   dispara el aviso con el flag y no dispara sin él). El proyecto está
+   realmente limpio en esta clase.
+6. **11.6:** 2 diagnósticos (`get_datetime` en telemetry.c):
+   `telemetry_date`/`telemetry_time` int32_t→uint32_t (en este toolchain
+   `uint32_t` == `unsigned long`; ddmmyy/hhmmsscc son no negativos). Bug
+   real descubierto de paso: el tercer argumento `&telemetry_age`
+   (`int16_t*`) recibía una escritura de 4 bytes (overflow sobre la
+   global contigua); `telemetry_age` nunca se leía → eliminada y se pasa
+   NULL (la API lo tolera). CLI 141→94.
+7. **11.7:** 7 errores (sin avalancha). (a) serial_cli.c:
+   `cliCalibrateCompass`/`cliCalibratePan` eran `void(void)` pero
+   cmdTable espera `void (*)(char*)` → alineadas a la firma estándar con
+   `UNUSED(cmdline)`; además 3 funciones más de la tabla
+   (`cliDumpTracker`, `cliBootMode`, `cliRssi`) tenían declaraciones K&R
+   de paréntesis vacíos (compatibles solo por tolerancia del estándar) →
+   alineadas también. (b) nmea.c + position_estimation_log.c (mismo bug
+   por copiar/pegar): `addNMEA_int8`/`addPOSEST_int8` serializaban
+   `data` (entero→puntero) en vez de `temp` → corregido a
+   `serialize(temp)`; ninguna de las dos funciones tiene llamadores
+   actuales (candidatas a borrado en un futuro barrido de código muerto).
+   (c) telemetry.c: `TinyGPS_stats` — scratch `chars`/`sentences` muertos
+   (nunca se leían; recibían escrituras de 4 y 2 bytes → overflows)
+   eliminados, se pasa NULL; `telemetry_failed_cs` uint8_t→uint16_t
+   (recibía un `unsigned short`: overflow + truncación del contador de 16
+   bits de TinyGPS `_failed_checksum`; externs actualizados en
+   telemetry.h y display.c:75; los 6 protocolos que lo incrementan y
+   display.c siguen compatibles). CLI 94→0.
+
+**Tests:** T2 en todos los sub-ciclos (build SUCCESS). T3 al cierre:
+clean build SUCCESS 45,1 s (164 unidades), 37 warnings (0 CLI + 37
+reales, 0 nuevos). T4: RAM 16,6 % (54.516 B, invariable), flash 89,3 %
+(1.170.262 B, **+6 B** vs fase-10-fin: +4 en 11.1, +20 en 11.3, −6 en
+11.6, −12 en 11.7), `firmware.bin` 1.199.472 B (invariable). T5:
+flasqueo SUCCESS 36,7 s (1.199.472 B escritos, hash verificado);
+captura de arranque RTS-only en COM49: reset `rst:0x17
+(CHIP_USB_UART_RESET)`, boot `SPI_FAST_FLASH_BOOT`, líneas esperadas
+(`Booting...`, ES8311, core, AP, `Ready!`) + las 2 de ruido benigno del
+coprocesador (idénticas a fases previas). T5 intermedio también tras
+11.4 (flasqueo 36,3 s + arranque OK). Evidencia:
+`docs/refactor/fase11-build.log` y `docs/refactor/fase11-boot.log`.
+
+**Incidencias:** (1) Sub-ciclo 5: errata en la edición de reversión —
+escribió `-Wno-pointer-sign` en vez de restaurar `-Wno-sign-compare`,
+generando un flag duplicado; detectada al releer platformio.ini antes de
+11.6 y corregida con `--amend` (`761b21a` es exactamente "1 deletion").
+(2) ltm.c figuraba como cp1252 en registros previos pero es UTF-8: el
+round-trip ISO-8859-1 es byte-exacto en ambos casos; verificado con git
+diff (solo las líneas previstas). (3) El plan (§Fase 11, ítem 6)
+anticipaba el shim de punteros GPIO de platform.h como origen de
+pointer-sign; los diagnósticos reales estaban en telemetry.c (la
+hipótesis no se materializó). Ítem 7: el shim STM32 no requirió ajustes
+(los errores estaban en código del proyecto). (4) Ningún sub-ciclo
+superó el umbral de avalancha (>100): máximos fueron 22 (11.1), 14
+(11.4) y 7 errores (11.7).
+
+**Aceptación (plan §Fase 11):** 9 flags retirados de platformio.ini ✓;
+build SUCCESS ✓; log de warnings registrado: 225 → 37 (−84 % vs Fase 10;
+−93 % vs baseline 521) ✓; upload + arranque OK ✓.
+
+**Siguiente fase:** Fase 12 — MAVLink vendorizado + excluir LCD RGB.
