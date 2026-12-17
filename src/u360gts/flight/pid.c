@@ -42,7 +42,6 @@
 #include "flight/pid.h"
 #include "flight/imu.h"
 #include "flight/navigation.h"
-#include "flight/gtune.h"
 
 #include "config/runtime_config.h"
 
