@@ -16,6 +16,7 @@
 
 #include "esp_lcd_st7701.h"
 #include "st7701_lcd.h"
+#include "pins_config.h" // Fase 7: LCD_RST / LCD_LED (fuente única de verdad)
 
 #define LCD_H_RES 480
 #define LCD_V_RES 800
@@ -28,9 +29,10 @@
 #define EXAMPLE_MIPI_DSI_PHY_PWR_LDO_VOLTAGE_MV 2500
 #define EXAMPLE_LCD_BK_LIGHT_ON_LEVEL 1
 #define EXAMPLE_LCD_BK_LIGHT_OFF_LEVEL          (0)
-#define EXAMPLE_PIN_NUM_BK_LIGHT GPIO_NUM_23
-
-#define BSP_LCD_BACKLIGHT   GPIO_NUM_23
+// Fase 7: el backlight lee LCD_LED de pins_config.h en vez del literal
+// GPIO_NUM_23. El define BSP_LCD_BACKLIGHT (replicaba el mismo literal y
+// no se usaba en ninguna parte) se ha eliminado.
+#define EXAMPLE_PIN_NUM_BK_LIGHT LCD_LED
 #define LCD_LEDC_CH         LEDC_CHANNEL_0
 
 static const char *TAG = "example";
@@ -71,7 +73,7 @@ void st7701_lcd::example_bsp_set_lcd_backlight(uint32_t level)
 {
 
 #if EXAMPLE_PIN_NUM_BK_LIGHT >= 0
-    gpio_set_level(EXAMPLE_PIN_NUM_BK_LIGHT, level);
+    gpio_set_level((gpio_num_t)EXAMPLE_PIN_NUM_BK_LIGHT, level);
 #endif
 
 }
@@ -111,7 +113,10 @@ void st7701_lcd::begin()
     const esp_lcd_panel_dev_config_t panel_config = {
         // el orden de los designadores debe coincidir con el orden de
         // declaracion de esp_lcd_panel_dev_config_t en ESP-IDF >= 5.5
-        .reset_gpio_num = GPIO_NUM_5,
+        // Fase 7: usa el pin pasado al constructor (LCD_RST de
+        // pins_config.h) en vez del literal GPIO_NUM_5; un valor negativo
+        // desactiva el reset hardware (convención de la API esp_lcd).
+        .reset_gpio_num = (gpio_num_t)_lcd_rst,
         .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
         .bits_per_pixel = 16,
         .vendor_config = &vendor_config,
