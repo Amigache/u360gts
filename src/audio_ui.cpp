@@ -133,16 +133,20 @@ void audio_ui_init(void)
     }
 }
 
-void audio_play_tap(void)
+// Fase 14 (P2-21): el envío a la cola estaba duplicado en tap/confirm;
+// los ids 1/2 son los que consume audio_task().
+static void audio_play(uint8_t snd)
 {
     if (!audioReady || !audioQueue) return;
-    uint8_t snd = 1;
     xQueueSend(audioQueue, &snd, 0);
+}
+
+void audio_play_tap(void)
+{
+    audio_play(1); // tap: nota tipo marimba (784 Hz, 65 ms)
 }
 
 void audio_play_confirm(void)
 {
-    if (!audioReady || !audioQueue) return;
-    uint8_t snd = 2;
-    xQueueSend(audioQueue, &snd, 0);
+    audio_play(2); // confirmación: chime de dos notas (E5 -> A5)
 }

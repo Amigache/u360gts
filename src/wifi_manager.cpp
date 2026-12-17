@@ -200,6 +200,17 @@ void wifi_mgr_init(void)
     wifi_mgr_reconnect();
 }
 
+// Fase 14 (P2-21): la selección ELRS/mLRS estaba duplicada en
+// wifi_mgr_reconnect() y en el reintento periódico de wifi_mgr_loop().
+static void wifi_begin_current_target(void)
+{
+    if (currentTarget == WIFI_TARGET_ELRS) {
+        WiFi.begin(ELRS_SSID, ELRS_PASS);
+    } else {
+        WiFi.begin(MLRS_SSID, MLRS_PASS);
+    }
+}
+
 void wifi_mgr_reconnect(void)
 {
     if (!wifiStarted) {
@@ -221,11 +232,7 @@ void wifi_mgr_reconnect(void)
         WiFi.disconnect(false);
         delay(50);
     }
-    if (currentTarget == WIFI_TARGET_ELRS) {
-        WiFi.begin(ELRS_SSID, ELRS_PASS);
-    } else {
-        WiFi.begin(MLRS_SSID, MLRS_PASS);
-    }
+    wifi_begin_current_target();
     lastReconnectAttemptMs = millis();
 }
 
@@ -241,6 +248,23 @@ wifi_target_t wifi_mgr_get_target(void)
 }
 
 static uint32_t lastLoopMs = 0;
+
+// Fase 14 (P2-21): el drenaje de un WiFiUDP hacia el ring de telemetría
+// estaba duplicado para udpElrs y udpMlrs (misma lógica, distinto objeto).
+static void pump_udp(WiFiUDP &udp, uint32_t &count)
+{
+    uint8_t buf[256];
+    int sz;
+    while ((sz = udp.parsePacket()) > 0) {
+        while (udp.available()) {
+            int n = udp.read(buf, sizeof(buf));
+            if (n > 0) {
+                esp32_udp_telemetry_push(buf, (size_t)n);
+            }
+        }
+        count++;
+    }
+}
 
 void wifi_mgr_loop(void)
 {
@@ -267,37 +291,14 @@ void wifi_mgr_loop(void)
             udpMlrs.begin(UDP_PORT_MLRS);
             udpStarted = true;
         }
-        int sz;
-        while ((sz = udpElrs.parsePacket()) > 0) {
-            uint8_t buf[256];
-            while (udpElrs.available()) {
-                int n = udpElrs.read(buf, sizeof(buf));
-                if (n > 0) {
-                    esp32_udp_telemetry_push(buf, (size_t)n);
-                }
-            }
-            udpPacketCount++;
-        }
-        while ((sz = udpMlrs.parsePacket()) > 0) {
-            uint8_t buf[256];
-            while (udpMlrs.available()) {
-                int n = udpMlrs.read(buf, sizeof(buf));
-                if (n > 0) {
-                    esp32_udp_telemetry_push(buf, (size_t)n);
-                }
-            }
-            udpPacketCount++;
-        }
+        pump_udp(udpElrs, udpPacketCount);
+        pump_udp(udpMlrs, udpPacketCount);
     } else if (now - lastLoopMs >= 100) {
         lastLoopMs = now;
         // Pause STA scanning while in CLI mode or while a Wi-Fi CLI client is connected.
         // Otherwise retry every 15s (leaving ~13s quiet on SoftAP channel for macOS/Android WPA2).
         if (!cliMode && !(tcpCli && tcpCli.connected()) && (now - lastReconnectAttemptMs >= 15000)) {
-            if (currentTarget == WIFI_TARGET_ELRS) {
-                WiFi.begin(ELRS_SSID, ELRS_PASS);
-            } else {
-                WiFi.begin(MLRS_SSID, MLRS_PASS);
-            }
+            wifi_begin_current_target();
             lastReconnectAttemptMs = now;
         }
     }
