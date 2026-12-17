@@ -324,6 +324,74 @@ static bool hit(uint16_t tx, uint16_t ty, int x, int y, int w, int h)
     return (tx >= x && tx <= x + w && ty >= y && ty <= y + h);
 }
 
+// ---------------------------------------------------------------------------
+// Fase 14 (P2-21): fuente unica de verdad de la geometria de los botones
+// táctiles. Antes las coordenadas de cada boton se repetian dos veces:
+// una en hit() para el estado "pressed" y otra en draw_button() para el
+// dibujo. Ahora cada boton tiene un solo hud_btn_t (id = el que recibe
+// trigger_flash()). Las acciones siguen en el if/else de cada pagina: el
+// early-return de navegacion (currentPage = ...; return;) no compone con
+// una tabla de callbacks - desviacion documentada en el refactor-log.
+// fill_round_rect/draw_round_rect ya eran comunes (sin duplicacion).
+// ---------------------------------------------------------------------------
+typedef struct {
+    int16_t x, y, w, h;
+    uint8_t id;
+} hud_btn_t;
+
+static bool btn_pressed(const hud_btn_t *b, bool touched, uint16_t tx, uint16_t ty)
+{
+    return touched && hit(tx, ty, b->x, b->y, b->w, b->h);
+}
+
+static void btn_draw(const hud_btn_t *b, const char *label, uint16_t accent, bool pressed)
+{
+    draw_button(b->x, b->y, b->w, b->h, label, accent, pressed, b->id, 2);
+}
+
+// Tabla de botones por pagina (solo geometria; etiqueta y acento se
+// deciden al dibujar porque varios son dinamicos, generados con snprintf).
+// Pagina principal (HUD)
+static const hud_btn_t BTN_HOME = { 356, 366, 208, 98, 1 };
+static const hud_btn_t BTN_MENU = { 576, 366, 208, 98, 2 };
+// Pagina MENU / CALIBRATION
+static const hud_btn_t BTN_CAL_MAG   = { 16,  106, 376, 76, 11 };
+static const hud_btn_t BTN_CAL_PAN   = { 408, 106, 376, 76, 12 };
+static const hud_btn_t BTN_PROTOCOL  = { 16,  194, 376, 76, 13 };
+static const hud_btn_t BTN_WIFI      = { 408, 194, 376, 76, 14 };
+static const hud_btn_t BTN_DIAG      = { 16,  282, 376, 76, 15 };
+static const hud_btn_t BTN_SAVE_MENU = { 408, 282, 376, 76, 16 };
+static const hud_btn_t BTN_BACK_HUD  = { 16,  376, 376, 88, 17 };
+static const hud_btn_t BTN_SETTINGS  = { 408, 376, 376, 88, 18 };
+// Pagina SETTINGS
+static const hud_btn_t BTN_CFG_OFF_M  = { 16,  56,  92,  76, 41 };
+static const hud_btn_t BTN_CFG_OFF_P  = { 300, 56,  92,  76, 42 };
+static const hud_btn_t BTN_CFG_BAUD   = { 16,  144, 376, 64, 43 };
+static const hud_btn_t BTN_CFG_EASING = { 16,  220, 182, 64, 44 };
+static const hud_btn_t BTN_CFG_EPS    = { 210, 220, 182, 64, 45 };
+static const hud_btn_t BTN_CFG_NOPID  = { 16,  296, 182, 64, 46 };
+static const hud_btn_t BTN_CFG_AUTO   = { 210, 296, 182, 64, 47 };
+static const hud_btn_t BTN_CFG_SAVE   = { 408, 376, 376, 88, 49 };
+static const hud_btn_t BTN_CFG_BACK   = { 16,  376, 376, 88, 50 };
+static const hud_btn_t BTN_CFG_AP     = { 408, 56,  182, 68, 51 };
+static const hud_btn_t BTN_CFG_TX     = { 602, 56,  182, 68, 52 };
+static const hud_btn_t BTN_CFG_FLIP   = { 408, 136, 376, 60, 53 };
+// Pagina DIAG / SERVOS & PINS
+static const hud_btn_t BTN_DIAG_OM   = { 16,  300, 182, 62, 21 };
+static const hud_btn_t BTN_DIAG_OP   = { 210, 300, 182, 62, 22 };
+static const hud_btn_t BTN_DIAG_P1   = { 408, 92,  118, 80, 23 };
+static const hud_btn_t BTN_DIAG_P2   = { 537, 92,  118, 80, 24 };
+static const hud_btn_t BTN_DIAG_P3   = { 666, 92,  118, 80, 25 };
+static const hud_btn_t BTN_DIAG_T1   = { 408, 220, 118, 80, 26 };
+static const hud_btn_t BTN_DIAG_T2   = { 537, 220, 118, 80, 27 };
+static const hud_btn_t BTN_DIAG_T3   = { 666, 220, 118, 80, 28 };
+static const hud_btn_t BTN_DIAG_BACK = { 16,  376, 376, 88, 29 };
+// Pagina WIFI / TELEMETRY LINK
+static const hud_btn_t BTN_WIFI_ELRS   = { 436, 56,  348, 88, 31 };
+static const hud_btn_t BTN_WIFI_MLRS   = { 436, 160, 348, 88, 32 };
+static const hud_btn_t BTN_WIFI_RECONN = { 436, 264, 348, 88, 33 };
+static const hud_btn_t BTN_WIFI_BACK   = { 16,  376, 768, 88, 34 };
+
 static void set_banner(const char *msg)
 {
     snprintf(statusBanner, sizeof(statusBanner), "%s", msg);
@@ -387,8 +455,8 @@ static void blit_rotated(st7701_lcd *lcd)
 
 static void render_hud_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
 {
-    bool homePressed = touched && hit(tx, ty, 356, 366, 208, 98);
-    bool menuPressed = touched && hit(tx, ty, 576, 366, 208, 98);
+    bool homePressed = btn_pressed(&BTN_HOME, touched, tx, ty);
+    bool menuPressed = btn_pressed(&BTN_MENU, touched, tx, ty);
 
     esp32_virtual_home_btn = homePressed ? 1 : 0;
     esp32_virtual_menu_btn = 0;
@@ -457,8 +525,8 @@ static void render_hud_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     snprintf(buf, sizeof(buf), "%u/%u", (unsigned)pwmPan, (unsigned)pwmTilt);
     draw_card(576, 260, 208, 92, "PWM PAN/TILT", buf, C_GRAY);
 
-    draw_button(356, 366, 208, 98, "SET HOME", C_BORDER, homePressed, 1, 2);
-    draw_button(576, 366, 208, 98, "MENU/CAL", C_BORDER, menuPressed, 2, 2);
+    btn_draw(&BTN_HOME, "SET HOME", C_BORDER, homePressed);
+    btn_draw(&BTN_MENU, "MENU/CAL", C_BORDER, menuPressed);
 }
 
 static void render_menu_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
@@ -481,14 +549,14 @@ static void render_menu_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     draw_rect(16, 52, 768, 42, bannerCol);
     draw_text(28, 64, banner, bannerCol, 2);
 
-    bool b1 = touched && hit(tx, ty, 16,  106, 376, 76);
-    bool b2 = touched && hit(tx, ty, 408, 106, 376, 76);
-    bool b3 = touched && hit(tx, ty, 16,  194, 376, 76);
-    bool b4 = touched && hit(tx, ty, 408, 194, 376, 76);
-    bool b5 = touched && hit(tx, ty, 16,  282, 376, 76);
-    bool b6 = touched && hit(tx, ty, 408, 282, 376, 76);
-    bool b7 = touched && hit(tx, ty, 16,  376, 376, 88);
-    bool b8 = touched && hit(tx, ty, 408, 376, 376, 88);
+    bool b1 = btn_pressed(&BTN_CAL_MAG, touched, tx, ty);
+    bool b2 = btn_pressed(&BTN_CAL_PAN, touched, tx, ty);
+    bool b3 = btn_pressed(&BTN_PROTOCOL, touched, tx, ty);
+    bool b4 = btn_pressed(&BTN_WIFI, touched, tx, ty);
+    bool b5 = btn_pressed(&BTN_DIAG, touched, tx, ty);
+    bool b6 = btn_pressed(&BTN_SAVE_MENU, touched, tx, ty);
+    bool b7 = btn_pressed(&BTN_BACK_HUD, touched, tx, ty);
+    bool b8 = btn_pressed(&BTN_SETTINGS, touched, tx, ty);
 
     if (tap) {
         if (b1) {
@@ -545,14 +613,14 @@ static void render_menu_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
         snprintf(wifiBtn, sizeof(wifiBtn), "WIFI %s: BUSCANDO", wTarget);
     }
 
-    draw_button(16,  106, 376, 76, "CAL COMPASS (MAG)", C_AMBER, b1, 11, 2);
-    draw_button(408, 106, 376, 76, "CAL PAN SERVO", C_AMBER, b2, 12, 2);
-    draw_button(16,  194, 376, 76, protoBtn, C_CYAN, b3, 13, 2);
-    draw_button(408, 194, 376, 76, wifiBtn, wifi_mgr_is_connected() ? C_GREEN : C_AMBER, b4, 14, 2);
-    draw_button(16,  282, 376, 76, "DIAG / SERVO TEST", C_BORDER, b5, 15, 2);
-    draw_button(408, 282, 376, 76, "SAVE CONFIG (NVS)", C_GREEN, b6, 16, 2);
-    draw_button(16,  376, 376, 88, "< BACK TO HUD", C_BORDER, b7, 17, 2);
-    draw_button(408, 376, 376, 88, "SETTINGS", C_CYAN, b8, 18, 2);
+    btn_draw(&BTN_CAL_MAG, "CAL COMPASS (MAG)", C_AMBER, b1);
+    btn_draw(&BTN_CAL_PAN, "CAL PAN SERVO", C_AMBER, b2);
+    btn_draw(&BTN_PROTOCOL, protoBtn, C_CYAN, b3);
+    btn_draw(&BTN_WIFI, wifiBtn, wifi_mgr_is_connected() ? C_GREEN : C_AMBER, b4);
+    btn_draw(&BTN_DIAG, "DIAG / SERVO TEST", C_BORDER, b5);
+    btn_draw(&BTN_SAVE_MENU, "SAVE CONFIG (NVS)", C_GREEN, b6);
+    btn_draw(&BTN_BACK_HUD, "< BACK TO HUD", C_BORDER, b7);
+    btn_draw(&BTN_SETTINGS, "SETTINGS", C_CYAN, b8);
 }
 
 static void draw_toggle(int x, int y, int w, int h, const char *name, bool on, bool pressed, int id)
@@ -560,6 +628,13 @@ static void draw_toggle(int x, int y, int w, int h, const char *name, bool on, b
     char lbl[32];
     snprintf(lbl, sizeof(lbl), "%s: %s", name, on ? "ON" : "OFF");
     draw_button(x, y, w, h, lbl, on ? C_GREEN : C_BORDER, pressed, id, 2);
+}
+
+// Fase 14 (P2-21): variante de btn_draw para los toggles (misma geometria
+// de la tabla, widget draw_toggle).
+static void toggle_draw(const hud_btn_t *b, const char *name, bool on, bool pressed)
+{
+    draw_toggle(b->x, b->y, b->w, b->h, name, on, pressed, b->id);
 }
 
 static void render_cfg_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
@@ -573,20 +648,20 @@ static void render_cfg_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     }
 
     // Left column: offset, baud, 4 feature toggles, back
-    bool oMinus = touched && hit(tx, ty, 16,  56, 92,  76);
-    bool oPlus  = touched && hit(tx, ty, 300, 56, 92,  76);
-    bool baud   = touched && hit(tx, ty, 16,  144, 376, 64);
-    bool tEas   = touched && hit(tx, ty, 16,  220, 182, 64);
-    bool tEps   = touched && hit(tx, ty, 210, 220, 182, 64);
-    bool tNop   = touched && hit(tx, ty, 16,  296, 182, 64);
-    bool tAut   = touched && hit(tx, ty, 210, 296, 182, 64);
-    bool back   = touched && hit(tx, ty, 16,  376, 376, 88);
+    bool oMinus = btn_pressed(&BTN_CFG_OFF_M, touched, tx, ty);
+    bool oPlus  = btn_pressed(&BTN_CFG_OFF_P, touched, tx, ty);
+    bool baud   = btn_pressed(&BTN_CFG_BAUD, touched, tx, ty);
+    bool tEas   = btn_pressed(&BTN_CFG_EASING, touched, tx, ty);
+    bool tEps   = btn_pressed(&BTN_CFG_EPS, touched, tx, ty);
+    bool tNop   = btn_pressed(&BTN_CFG_NOPID, touched, tx, ty);
+    bool tAut   = btn_pressed(&BTN_CFG_AUTO, touched, tx, ty);
+    bool back   = btn_pressed(&BTN_CFG_BACK, touched, tx, ty);
 
     // Right column: Wi-Fi AP, TX power, Flip 180, Save
-    bool tAp    = touched && hit(tx, ty, 408, 56,  182, 68);
-    bool tTx    = touched && hit(tx, ty, 602, 56,  182, 68);
-    bool tFlip  = touched && hit(tx, ty, 408, 136, 376, 60);
-    bool save   = touched && hit(tx, ty, 408, 376, 376, 88);
+    bool tAp    = btn_pressed(&BTN_CFG_AP, touched, tx, ty);
+    bool tTx    = btn_pressed(&BTN_CFG_TX, touched, tx, ty);
+    bool tFlip  = btn_pressed(&BTN_CFG_FLIP, touched, tx, ty);
+    bool save   = btn_pressed(&BTN_CFG_SAVE, touched, tx, ty);
 
     if (tap) {
         if (tAp)         { trigger_flash(51); wifi_mgr_set_ap_enabled(!wifi_mgr_get_ap_enabled()); }
@@ -603,7 +678,7 @@ static void render_cfg_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
         else if (back)   { trigger_flash(50); currentPage = PAGE_MENU; return; }
     }
 
-    draw_button(16, 56, 92, 76, "OFF -", C_BORDER, oMinus, 41, 2);
+    btn_draw(&BTN_CFG_OFF_M, "OFF -", C_BORDER, oMinus);
     fill_rect(116, 56, 176, 76, C_PANEL);
     draw_rect(116, 56, 176, 76, C_BORDER);
     char buf[48];
@@ -611,22 +686,22 @@ static void render_cfg_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     draw_text(116 + (176 - (int)strlen(buf) * 18) / 2, 68, buf, C_AMBER, 3);
     snprintf(buf, sizeof(buf), "efec %d", (int)hud_get_effective_offset());
     draw_text(116 + (176 - (int)strlen(buf) * 12) / 2, 106, buf, C_GRAY, 2);
-    draw_button(300, 56, 92, 76, "OFF +", C_BORDER, oPlus, 42, 2);
+    btn_draw(&BTN_CFG_OFF_P, "OFF +", C_BORDER, oPlus);
 
     snprintf(buf, sizeof(buf), "TLM BAUD: %lu", (unsigned long)hud_get_tlm_baud());
-    draw_button(16, 144, 376, 64, buf, C_CYAN, baud, 43, 2);
+    btn_draw(&BTN_CFG_BAUD, buf, C_CYAN, baud);
 
-    draw_toggle(16,  220, 182, 64, "EASING", hud_feature_enabled(HUD_FEAT_EASING), tEas, 44);
-    draw_toggle(210, 220, 182, 64, "EPS",    hud_feature_enabled(HUD_FEAT_EPS),    tEps, 45);
-    draw_toggle(16,  296, 182, 64, "NOPID",  hud_feature_enabled(HUD_FEAT_NOPID),  tNop, 46);
-    draw_toggle(210, 296, 182, 64, "AUTO",   hud_feature_enabled(HUD_FEAT_AUTODETECT), tAut, 47);
+    toggle_draw(&BTN_CFG_EASING, "EASING", hud_feature_enabled(HUD_FEAT_EASING), tEas);
+    toggle_draw(&BTN_CFG_EPS, "EPS", hud_feature_enabled(HUD_FEAT_EPS), tEps);
+    toggle_draw(&BTN_CFG_NOPID, "NOPID", hud_feature_enabled(HUD_FEAT_NOPID), tNop);
+    toggle_draw(&BTN_CFG_AUTO, "AUTO", hud_feature_enabled(HUD_FEAT_AUTODETECT), tAut);
 
     char apBtn[24], txBtn[24];
     snprintf(apBtn, sizeof(apBtn), "AP: %s", wifi_mgr_get_ap_enabled() ? "ON" : "OFF");
     snprintf(txBtn, sizeof(txBtn), "TX %.1fdBm", wifi_mgr_get_txpower_dbm());
-    draw_button(408, 56, 182, 68, apBtn, wifi_mgr_get_ap_enabled() ? C_GREEN : C_BORDER, tAp, 51, 2);
-    draw_button(602, 56, 182, 68, txBtn, C_AMBER, tTx, 52, 2);
-    draw_button(408, 136, 376, 60, "ROTAR PANTALLA 180", C_CYAN, tFlip, 53, 2);
+    btn_draw(&BTN_CFG_AP, apBtn, wifi_mgr_get_ap_enabled() ? C_GREEN : C_BORDER, tAp);
+    btn_draw(&BTN_CFG_TX, txBtn, C_AMBER, tTx);
+    btn_draw(&BTN_CFG_FLIP, "ROTAR PANTALLA 180", C_CYAN, tFlip);
 
     // Wi-Fi / UDP status box
     fill_rect(408, 210, 376, 150, C_PANEL);
@@ -640,8 +715,8 @@ static void render_cfg_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
              (unsigned long)wifi_mgr_get_sta_drops(), (unsigned)wifi_mgr_get_sta_last_reason());
     draw_text(420, 304, buf, wifi_mgr_get_sta_drops() ? C_AMBER : C_GRAY, 2);
 
-    draw_button(16,  376, 376, 88, "< BACK TO MENU", C_BORDER, back, 50, 2);
-    draw_button(408, 376, 376, 88, "SAVE CONFIG (NVS)", C_GREEN, save, 49, 2);
+    btn_draw(&BTN_CFG_BACK, "< BACK TO MENU", C_BORDER, back);
+    btn_draw(&BTN_CFG_SAVE, "SAVE CONFIG (NVS)", C_GREEN, save);
 }
 
 static void render_diag_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
@@ -672,17 +747,17 @@ static void render_diag_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     snprintf(offBuf, sizeof(offBuf), "OFFSET: %d DEG", (int)hud_get_offset());
     draw_text(20, 262, offBuf, C_WHITE, 3);
 
-    bool om = touched && hit(tx, ty, 16,  300, 182, 62);
-    bool op = touched && hit(tx, ty, 210, 300, 182, 62);
-    bool bk = touched && hit(tx, ty, 16,  376, 376, 88);
+    bool om = btn_pressed(&BTN_DIAG_OM, touched, tx, ty);
+    bool op = btn_pressed(&BTN_DIAG_OP, touched, tx, ty);
+    bool bk = btn_pressed(&BTN_DIAG_BACK, touched, tx, ty);
 
     // Right column: PAN test, TILT test, live PWM
-    bool p1 = touched && hit(tx, ty, 408, 92,  118, 80);
-    bool p2 = touched && hit(tx, ty, 537, 92,  118, 80);
-    bool p3 = touched && hit(tx, ty, 666, 92,  118, 80);
-    bool t1 = touched && hit(tx, ty, 408, 220, 118, 80);
-    bool t2 = touched && hit(tx, ty, 537, 220, 118, 80);
-    bool t3 = touched && hit(tx, ty, 666, 220, 118, 80);
+    bool p1 = btn_pressed(&BTN_DIAG_P1, touched, tx, ty);
+    bool p2 = btn_pressed(&BTN_DIAG_P2, touched, tx, ty);
+    bool p3 = btn_pressed(&BTN_DIAG_P3, touched, tx, ty);
+    bool t1 = btn_pressed(&BTN_DIAG_T1, touched, tx, ty);
+    bool t2 = btn_pressed(&BTN_DIAG_T2, touched, tx, ty);
+    bool t3 = btn_pressed(&BTN_DIAG_T3, touched, tx, ty);
 
     if (tap) {
         if (om) { trigger_flash(21); hud_set_offset((hud_get_offset() - 5 + 360) % 360); }
@@ -696,19 +771,19 @@ static void render_diag_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
         else if (bk) { trigger_flash(29); currentPage = PAGE_MENU; return; }
     }
 
-    draw_button(16,  300, 182, 62, "OFFSET -5", C_BORDER, om, 21, 2);
-    draw_button(210, 300, 182, 62, "OFFSET +5", C_BORDER, op, 22, 2);
-    draw_button(16,  376, 376, 88, "< BACK TO MENU", C_BORDER, bk, 29, 2);
+    btn_draw(&BTN_DIAG_OM, "OFFSET -5", C_BORDER, om);
+    btn_draw(&BTN_DIAG_OP, "OFFSET +5", C_BORDER, op);
+    btn_draw(&BTN_DIAG_BACK, "< BACK TO MENU", C_BORDER, bk);
 
     draw_text(408, 62, "PAN SERVO TEST", C_CYAN, 2);
-    draw_button(408, 92, 118, 80, "1200", C_CYAN, p1, 23, 2);
-    draw_button(537, 92, 118, 80, "1500", C_CYAN, p2, 24, 2);
-    draw_button(666, 92, 118, 80, "1800", C_CYAN, p3, 25, 2);
+    btn_draw(&BTN_DIAG_P1, "1200", C_CYAN, p1);
+    btn_draw(&BTN_DIAG_P2, "1500", C_CYAN, p2);
+    btn_draw(&BTN_DIAG_P3, "1800", C_CYAN, p3);
 
     draw_text(408, 190, "TILT SERVO TEST", C_GREEN, 2);
-    draw_button(408, 220, 118, 80, "1000", C_GREEN, t1, 26, 2);
-    draw_button(537, 220, 118, 80, "1500", C_GREEN, t2, 27, 2);
-    draw_button(666, 220, 118, 80, "2000", C_GREEN, t3, 28, 2);
+    btn_draw(&BTN_DIAG_T1, "1000", C_GREEN, t1);
+    btn_draw(&BTN_DIAG_T2, "1500", C_GREEN, t2);
+    btn_draw(&BTN_DIAG_T3, "2000", C_GREEN, t3);
 
     fill_rect(408, 376, 376, 88, C_PANEL);
     draw_rect(408, 376, 376, 88, C_BORDER);
@@ -748,10 +823,10 @@ static void render_wifi_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
              (unsigned)UDP_PORT_ELRS, (unsigned)UDP_PORT_MLRS);
     draw_text(28, 286, line, C_GRAY, 2);
 
-    bool w1 = touched && hit(tx, ty, 436, 56,  348, 88);
-    bool w2 = touched && hit(tx, ty, 436, 160, 348, 88);
-    bool w3 = touched && hit(tx, ty, 436, 264, 348, 88);
-    bool bk = touched && hit(tx, ty, 16,  376, 768, 88);
+    bool w1 = btn_pressed(&BTN_WIFI_ELRS, touched, tx, ty);
+    bool w2 = btn_pressed(&BTN_WIFI_MLRS, touched, tx, ty);
+    bool w3 = btn_pressed(&BTN_WIFI_RECONN, touched, tx, ty);
+    bool bk = btn_pressed(&BTN_WIFI_BACK, touched, tx, ty);
 
     if (tap) {
         if (w1) { trigger_flash(31); wifi_mgr_set_target(WIFI_TARGET_ELRS); }
@@ -760,10 +835,10 @@ static void render_wifi_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
         else if (bk) { trigger_flash(34); currentPage = PAGE_MENU; return; }
     }
 
-    draw_button(436, 56,  348, 88, "USAR ELRS BACKPACK", (wifi_mgr_get_target() == WIFI_TARGET_ELRS) ? C_CYAN : C_BORDER, w1, 31, 2);
-    draw_button(436, 160, 348, 88, "USAR MLRS AP UDP", (wifi_mgr_get_target() == WIFI_TARGET_MLRS) ? C_CYAN : C_BORDER, w2, 32, 2);
-    draw_button(436, 264, 348, 88, "RECONECTAR WIFI", C_AMBER, w3, 33, 2);
-    draw_button(16,  376, 768, 88, "< BACK TO MENU", C_BORDER, bk, 34, 2);
+    btn_draw(&BTN_WIFI_ELRS, "USAR ELRS BACKPACK", (wifi_mgr_get_target() == WIFI_TARGET_ELRS) ? C_CYAN : C_BORDER, w1);
+    btn_draw(&BTN_WIFI_MLRS, "USAR MLRS AP UDP", (wifi_mgr_get_target() == WIFI_TARGET_MLRS) ? C_CYAN : C_BORDER, w2);
+    btn_draw(&BTN_WIFI_RECONN, "RECONECTAR WIFI", C_AMBER, w3);
+    btn_draw(&BTN_WIFI_BACK, "< BACK TO MENU", C_BORDER, bk);
 }
 
 static uint32_t lastDrawMs = 0;
