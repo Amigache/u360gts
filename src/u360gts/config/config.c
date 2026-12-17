@@ -55,8 +55,6 @@
 
 #include "rx/rx.h"
 
-#include "blackbox/blackbox_io.h"
-
 #include "telemetry/telemetry.h"
 
 #include "flight/mixer.h"

@@ -99,7 +99,6 @@ static serialPort_t *mspSerialPort;
 
 extern uint16_t cycleTime; // FIXME dependency on mw.c
 extern uint16_t rssi; // FIXME dependency on mw.c
-extern serialPort_t *trackerSerial;
 
 void useRcControlsConfig(modeActivationCondition_t *modeActivationConditions, escAndServoConfig_t *escAndServoConfigToUse, pidProfile_t *pidProfileToUse);
 
@@ -561,40 +560,6 @@ static void resetMspPort(mspPort_t *mspPortToReset, serialPort_t *serialPort, ms
 
     mspPortToReset->port = serialPort;
     mspPortToReset->mspPortUsage = usage;
-}
-
-/*void mspAllocateSerialPorts(serialConfig_t *serialConfig)
-{
-   UNUSED(serialConfig);
-
-    serialPort_t *serialPort;
-
-    uint8_t portIndex = 0;
-
-    serialPortConfig_t *portConfig = findSerialPortConfig(FUNCTION_MSP);
-
-    while (portConfig && portIndex < MAX_MSP_PORT_COUNT) {
-        mspPort_t *mspPort = &mspPorts[portIndex];
-        if (mspPort->mspPortUsage != UNUSED_PORT) {
-            portIndex++;
-            continue;
-        }
-
-        serialPort = openSerialPort(portConfig->identifier, FUNCTION_MSP, NULL, baudRates[portConfig->msp_baudrateIndex], MODE_RXTX, SERIAL_NOT_INVERTED);
-        if (serialPort) {
-            resetMspPort(mspPort, serialPort, FOR_GENERAL_MSP);
-            portIndex++;
-        }
-
-        portConfig = findNextSerialPortConfig(FUNCTION_MSP);
-    }
-
-}*/
-
-void mspAllocateSerialPorts(serialConfig_t *serialConfig){
-	uint8_t portIndex = 0;
-	mspPort_t *mspPort = &mspPorts[portIndex];
-	resetMspPort(mspPort, trackerSerial, FOR_GENERAL_MSP);
 }
 
 void mspReleasePortIfAllocated(serialPort_t *serialPort)

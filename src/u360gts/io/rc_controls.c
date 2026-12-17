@@ -55,8 +55,6 @@
 #include "flight/navigation.h"
 #include "flight/failsafe.h"
 
-#include "blackbox/blackbox.h"
-
 #include "mw.h"
 
 
@@ -72,33 +70,15 @@ uint32_t rcModeActivationMask; // one bit per mode defined in boxId_e
 
 
 void blackboxLogInflightAdjustmentEvent(adjustmentFunction_e adjustmentFunction, int32_t newValue) {
-#ifndef BLACKBOX
+    // Blackbox eliminado en fase 10 (subsistema muerto): stub por los llamadores vivos.
     UNUSED(adjustmentFunction);
     UNUSED(newValue);
-#else
-/*    if (feature(FEATURE_BLACKBOX)) {
-        flightLogEvent_inflightAdjustment_t eventData;
-        eventData.adjustmentFunction = adjustmentFunction;
-        eventData.newValue = newValue;
-        eventData.floatFlag = false;
-        blackboxLogEvent(FLIGHT_LOG_EVENT_INFLIGHT_ADJUSTMENT, (flightLogEventData_t*)&eventData);
-    }*/
-#endif
 }
 
 void blackboxLogInflightAdjustmentEventFloat(adjustmentFunction_e adjustmentFunction, float newFloatValue) {
-#ifndef BLACKBOX
+    // Blackbox eliminado en fase 10 (subsistema muerto): stub por los llamadores vivos.
     UNUSED(adjustmentFunction);
     UNUSED(newFloatValue);
-#else
-    /*if (feature(FEATURE_BLACKBOX)) {
-        flightLogEvent_inflightAdjustment_t eventData;
-        eventData.adjustmentFunction = adjustmentFunction;
-        eventData.newFloatValue = newFloatValue;
-        eventData.floatFlag = true;
-        blackboxLogEvent(FLIGHT_LOG_EVENT_INFLIGHT_ADJUSTMENT, (flightLogEventData_t*)&eventData);
-    }*/
-#endif
 }
 
 bool isUsingSticksForArming(void)

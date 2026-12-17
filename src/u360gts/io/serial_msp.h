@@ -25,11 +25,9 @@
 
 /* MSP en u360gts es solo-TX (fase 8, decision D2a): la recepcion MSP
  * (mspInit/mspProcess/processInCommand y rx/msp.*) se elimino como codigo
- * muerto. mspAllocateSerialPorts se conserva solo porque blackbox_io.c
- * (subsistema muerto, pendiente de retirar en fases posteriores) aun lo
- * referencia.
+ * muerto. mspAllocateSerialPorts se elimino en fase 10 junto con el
+ * subsistema blackbox, unico llamador que le quedaba.
  */
 void sendMspTelemetry(void);
 void mspSetTelemetryPort(serialPort_t *mspTelemetryPort);
-void mspAllocateSerialPorts(serialConfig_t *serialConfig);
 void mspReleasePortIfAllocated(serialPort_t *serialPort);
