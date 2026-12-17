@@ -63,7 +63,7 @@ Fase 15 Robustez P3 (GT911, botón virtual, delays de arranque)
 |---|---|---|
 | **T1 — Estático** | greps/`nm` que demuestran que el cambio hizo efecto (símbolos eliminados/renombrados, definiciones únicas) | Cada fase |
 | **T2 — Compilación** | `pio run` → SUCCESS | Cada fase |
-| **T3 — Warnings** | Contar warnings y compararlos con el baseline (521). Deben **bajar o mantenerse**, nunca subir. Contabilizar por clase ("multiple common", "implicit declaration", etc.) | Cada fase |
+| **T3 — Warnings** | Contar warnings y compararlos con el baseline oficial (**609**, clean-build; desglose en `docs/refactor-log.md`). Deben **bajar o mantenerse**, nunca subir. Contabilizar por clase ("multiple common", "implicit declaration", etc.) | Cada fase |
 | **T4 — Binario** | RAM/flash % y tamaño de `firmware.bin` (registrados en el log; la flash no debe crecer sin causa) | Cada fase |
 | **T5 — Flasqueo + arranque** | Upload a COM49 y log de arranque esperado (§3.3) | Cada fase |
 | **T6 — Funcional** | Chequeos específicos de la fase (§3.4): HUD, táctil, servos, brújula, Wi-Fi, CLI, telemetría | Las que apliquen |
@@ -71,7 +71,11 @@ Fase 15 Robustez P3 (GT911, botón virtual, delays de arranque)
 ### 3.2 Comandos (PowerShell, desde la raíz del proyecto)
 
 ```powershell
-# Compilar y capturar log
+# Compilar y capturar log.
+# IMPORTANTE para T3: medir SIEMPRE con build limpio (borrar .pio/build antes),
+# si no el log solo contiene los warnings de los ficheros recompilados y la
+# comparación con el baseline (609) no es válida. Un clean-build cuesta ~55 s.
+Remove-Item -Recurse -Force .pio\build -ErrorAction SilentlyContinue
 pio run 2>&1 | Tee-Object -FilePath "$env:TEMP\u360gts_build.log"
 
 # Contar warnings totales y por clase
@@ -156,7 +160,7 @@ Estas decisiones deben tomarse **antes de la fase 8** (las demás fases no las n
 3. Decisión rápida sobre `src/idf_component.yml` (solo declara `idf: '>=5.1'`): por defecto **hacer commit** (es un manifest estándar).
 4. Commit de la documentación: `docs: add code audit and refactoring plan`.
 5. `git checkout -b refactor/plan-auditoria`.
-6. Baseline de build: `pio run` limpio (borrar `.pio/build` si se quiere garantía absoluta de recompilación completa), capturar log en `docs/refactor/baseline-build.log`. Contar warnings totales y por clase (esperado: ~521 totales; ~351 "multiple common").
+6. Baseline de build: `pio run` limpio (borrar `.pio/build` para garantía absoluta de recompilación completa), capturar log en `docs/refactor/baseline-build.log`. Contar warnings totales y por clase. **(Ejecutado: 609 totales; 354 "multiple common" — desglose oficial en `docs/refactor-log.md`.)**
 7. Baseline de binario: RAM %, flash %, tamaño de `firmware.bin`.
 8. Flasqueo + arranque: capturar el log serie en `docs/refactor/baseline-boot.log` y verificar las líneas de §3.3.
 9. Crear `docs/refactor-log.md` con la tabla baseline y la entrada "Fase 0 completada".
