@@ -252,3 +252,107 @@ de inválido en vez de ceros falsos — es el comportamiento original de
 TinyGPS restaurado.
 
 **Siguiente fase:** Fase 4 — Separación estado RX/TX + variables de parsers + retirar `-fcommon`.
+
+### Fase 4 — Separación estado RX/TX + variables de parsers + retirar `-fcommon` — COMPLETADA (17/12/2026)
+
+Ejecutada con 4 sub-commits (estrategia exigida por el plan para esta fase
+de riesgo ALTO). Escaneo previo de usos entre ficheros de los 16 símbolos en
+colisión (11 "multiple common" + 5 "overriding") antes de tocar nada.
+
+**4.1 — Separación RXTX MFD (`azimuth`/`distance`)** — commit 15ebef5:
+- `tracker/mfd.c` (parser RX): `azimuth` renombrado a `mfd_rx_azimuth`
+  (10 ocurrencias; consistente con `mfd_distance`). Fichero no válido UTF-8
+  (cp1252) → round-trip ISO-8859-1 preservando bytes, comentarios solo ASCII
+  (misma técnica que config.c/Fase 1).
+- `telemetry/mfd.c` (TX): `distance` y `azimuth` → `static` (estado TX,
+  exclusivo del fichero). `altitude` PERMANECE global: `telemetry.c:133-134`
+  invoca implícitamente `altitude()` (no existe definición C en todo el
+  árbol) y hoy enlaza contra esa variable — bug latente preexistente
+  documentado abajo (fix diferido a Fase 13); hacerlo static rompería el
+  enlace.
+- `tracker/main.c`: eliminada la global tentativa `distance` y su única
+  escritura (`distance = getDistance();` en `updateTargetPosition`). Era un
+  almacenamiento muerto: la escritura iba al símbolo TX fusionado, y el TX
+  sobreescribe `distance` antes de serializar en el mismo ciclo cooperativo
+  (misma función, sin intercalado) → la eliminación es behavior-preserving.
+  `getDistance()` sigue consumiéndose en `updateMFD()`.
+- **Efecto de comportamiento (intencional, según plan):** se rompe el lazo
+  auto-referencial — antes, con MFD-TX activo, `getAzimuth()` devolvía el
+  valor del TX (`targetPosition.heading/10`) en vez del azimut RX parseado,
+  corrompiendo el rumbo.
+
+**4.2 — Parsers frskyd/frskyx → `static`** — commit 84a0dfa:
+- `alt`, `NS`, `EW`, `sats`, `fix`, `lat_bp`, `lon_bp`, `lat_ap`, `lon_ap`
+  (9 por fichero). Escaneo previo: sin usos cruzados (el `sats` de
+  mavlink.c:94 es una variable local; la hipótesis del plan sobre `sats` en
+  telemetry.c no se materializó — el aviso era rvosd haciendo overriding
+  del common de frskyd).
+
+**4.3 — rvosd + tracker/mfd + telemetry.c + main.c** — commit a0edf74:
+- `rvosd.c`: `alt`, `sats` → `static` (ambas sin usar en ese fichero;
+  round-trip latin1 por no ser UTF-8 válido).
+- `tracker/mfd.c`: `alt` → `static`.
+- `telemetry.c`: eliminada `a` (global sin usos ni declaracao en todo el
+  árbol — verificado con grep en .c/.h y ausencia de `extern`);
+  `LOCAL_GPS`, `chars`, `sentences` → `static` (scratch local de
+  `gps_encodeTargetData`); eliminados los locales sobrantes que
+  sombreaban a `chars`/`sentences` en `encodeTargetData()`.
+- `main.c`: `telemetry_fixes`/`telemetry_millis` → `extern` (las
+  definiciones strong ya estaban en `telemetry.c`).
+
+**4.4 — Retirar `-fcommon`** (platformio.ini:22) — commit f35044e:
+- Clean build SUCCESS con 0 errores "multiple definition": el mapeo de
+  colisiones era completo (las 4.1-4.3 resolvieron las 16). No fue
+  necesario el fallback del plan (dejar `-fcommon` puesto).
+
+**Tests:**
+- T1: `nm firmware.elf` — **0 símbolos comunes**; únicos globales previstos
+  (`altitude`, `mfd_distance`, `mfd_rx_azimuth`, `telemetry_fixes`,
+  `telemetry_millis`); los static aparecen como locales (`b`). El
+  compilador eliminó además los static sin uso real (`fix` en frskyd/frskyx
+  — solo escritas; `alt` en frskyx — patrón escribir-leer-inmediato;
+  `alt`/`sats` en rvosd — sin usar).
+- T2: clean build SUCCESS en 50,0 s.
+- T3: **229 warnings** (245 → 229; −11 "multiple common" y −5 "overriding").
+  Por clase: "multiple common" **0**, "overriding" **0**, "implicit
+  declaration" **0**, "multiple definition" **0**.
+- T4: RAM 16,7 % (54.772 B, **−188 B**); flash 89,4 % (1.171.426 B,
+  **−344 B**); `firmware.bin` 1.200.496 B. Ninguna crece: globals sin uso y
+  escrituras muertas eliminadas + cambio de reserva de los símbolos
+  tentativos al retirarse -fcommon (desglose exacto no reconstruido: el ELF
+  de fase 3 fue sobrescrito por el clean build).
+- T5: flasqueo (43,9 s) + arranque OK; log idéntico al baseline
+  (`docs/refactor/fase4-boot.log`).
+- T6: **no ejecutable** — sin hardware RX de telemetría (MFD/FrSky); la CLI
+  solo responde por TCP 23 (máquina de desarrollo fuera de la red de la AP).
+  La corrección RXTX queda verificada estáticamente (nm + código: el TX ya
+  no escribe estado del RX); la validación runtime de telemetría de objetivo
+  queda pendiente de hardware.
+
+**Warnings antes/después:** 245 → 229.
+
+**Hallazgos nuevos (documentados, no corregidos en esta fase):**
+1. **`telemetry.c:133-134` — llamada implícita a `altitude()`**: no existe
+   definición C en todo el árbol (`TinyGPS.h:101` es un inline dentro de una
+   clase C++). Hoy enlaza contra la variable `altitude` de
+   `telemetry/mfd.c` (datos): si la ruta `TP_GPS_TELEMETRY` se ejecuta con
+   fix fresco, salta a datos (crash latente). Enmascarado por
+   `-Wno-implicit-function-declaration` (se retira en Fase 11) y por la
+   ausencia de hardware GPS. → Corregir en Fase 13 (probablemente
+   `f_altitude()` o un wrapper C). Por eso `altitude` sigue siendo global.
+2. **Globales aún únicas pero no file-local** (sin colisión; candidatas para
+   Fases 9/14 por alcance del plan): `state`, `read_checksum`,
+   `calc_checksum`, `alt_neg`, `mfd_distance`, `mfd_rx_azimuth`
+   (tracker/mfd.c), `numBytes` (frskyd.c), entre otras.
+
+**Incidencias:** (1) `tracker/mfd.c` y `rvosd.c` no son UTF-8 válidos →
+round-trip ISO-8859-1 con comentarios ASCII. (2) Los logs intermedios de
+sub-commit (fase4-sc1/sc2/sc3.log) se eliminaron tras verificar cada grupo;
+la evidencia oficial son `fase4-build.log`/`fase4-boot.log`. (3) Verificado
+que ningún header declara `a` ni `extern uint8_t a` antes de eliminarla.
+
+**Aceptación (plan §Fase 4):** build SUCCESS sin -fcommon ✓; 0 avisos
+"multiple common" ✓; upload + arranque OK ✓; telemetría de objetivo estable
+con hardware RX: pendiente (no disponible).
+
+**Siguiente fase:** Fase 5 — Símbolos huérfanos (PPM, mw.h, acceleration).
