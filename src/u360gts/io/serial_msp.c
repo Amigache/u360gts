@@ -55,7 +55,6 @@
 #include "io/gps.h"
 #include "io/gimbal.h"
 #include "io/serial.h"
-#include "io/ledstrip.h"
 #include "io/flashfs.h"
 
 #include "telemetry/telemetry.h"

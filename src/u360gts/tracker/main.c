@@ -68,7 +68,6 @@
 #include "io/escservo.h"
 #include "io/rc_controls.h"
 #include "io/gimbal.h"
-#include "io/ledstrip.h"
 #include "io/display.h"
 #include "io/serial_cli.h"
 #include "io/beeper.h"

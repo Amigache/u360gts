@@ -50,7 +50,6 @@
 #include "io/escservo.h"
 #include "io/rc_controls.h"
 #include "io/rc_curves.h"
-#include "io/ledstrip.h"
 #include "io/gps.h"
 
 #include "rx/rx.h"
