@@ -789,3 +789,161 @@ telemetría intacto ✓ (estáticamente; validación hardware pendiente).
 **Siguiente fase:** Fase 9 — Código muerto del núcleo (tracker/, flight/,
 common/). Recordatorio del plan: re-verificar `GPS_set_next_wp` (la llamada
 viva señalada estaba en `serial_msp.c:1595`, zona tocada en 8.1).
+
+### Fase 9 — Código muerto del núcleo (tracker/, flight/, common/) — COMPLETADA (17/12/2026)
+
+Ejecutada con 7 sub-commits de código (9.1-9.7, uno por paso/grupo del plan)
+más el commit de documentación/evidencias (9.8). Regla de la fase cumplida:
+**ningún fichero se borró sin grep previo de referencias vivas**, y cada
+sub-commit es revertible de forma independiente. Total: 41 ficheros,
++22/−1373 líneas (neto −1351).
+
+**Commits:**
+- `d16a9e2` — 9.1: ficheros vacíos del tracker fuera + includes de config.
+- `0a8779d` — 9.2: `hott.cpp`, `gtune.c/h`, `colorconversion.c/h`.
+- `1942fb1` — 9.3: recorte de `altitudehold.c/h` a la superficie viva.
+- `d67c8c2` — 9.4: funciones muertas de `flight/` (mixer/navigation).
+- `3aa6026` — 9.5: macros TIME_SECTION de `debug.h`/`debug.c`.
+- `b4c1e79` — 9.6: `build_config` conservado + `calculateThrottleStatus`.
+- `4d5231a` — 9.7: bloques de código comentado (rx/mavlink).
+- (siguiente) — 9.8: documentación, evidencias y tag `fase-9-fin`.
+
+**Cambios:**
+
+1. **9.1 (paso 1):** borrados 6 ficheros tracker vacíos (`gps.c`, `compass.c`,
+   `compass.h`, `frsky.h`, `servos.h`, `config.h`); 11 `#include "config.h"`
+   desnudos → `"config/config.h"`; 5 includes explícitos de ficheros borrados
+   retirados (imu.c, sensors/compass.c, main.c); `config/config.h` hecho
+   autocontenido (+`<stdint.h>`/`<stdbool.h>` — los parsers fallaban con
+   "unknown type name 'uint8_t'"; se invocó el "el build decide" del plan).
+   Desviaciones anotadas en el commit: el plan decía 10 includes, había 11.
+2. **9.2 (pasos 2, 3, 6):** `tracker/hott.cpp` (cuerpo íntegro bajo
+   `#ifdef HOTT` nunca definido; mina de redefiniciones de `encodeTargetData`/
+   `getTarget*` señalada por la auditoría; no existe `hott.h`); `flight/gtune.c`
+   + `gtune.h` (cuerpo bajo `#ifdef GTUNE`; `init_Gtune` sin llamadores,
+   `calculate_Gtune` solo bajo GTUNE; include retirado de `pid.c:45`; los
+   bloques `#ifdef GTUNE` de pid.c/config.c se dejan como limpieza futura);
+   `common/colorconversion.c` + `.h` (`hsvToRgb24` sin llamadores; los tipos
+   `hsvColor_t`/`rgbColor24bpp_t` que usan otros ficheros vienen de
+   `common/color.h`). −468 líneas.
+3. **9.3 (paso 4):** `altitudehold.c` 336→76 líneas. La opción "borrar el
+   fichero" del plan no aplicaba (referencias vivas a la superficie mínima):
+   se aplicó la alternativa "dejarlo con los globales mínimos". Eliminado el
+   bloque `BARO||SONAR` completo (nunca se compiló) y los globales de uso
+   exclusivo del bloque (`setVelocity`, `velocityControl`, `errorVelocityI`,
+   `altHoldThrottleAdjustment` — verificado sin usos externos). Conservados:
+   `AltHold` y `vario` (leídos por `serial_msp.c:991` y `:804`) y
+   `configureAltitudeHold` (llamada viva desde `config.c:941`). `altitudehold.h`
+   recortado (4 declaraciones muertas fuera). −274 líneas.
+4. **9.4 (paso 5):** `navigation.c` 736→617 y `mixer.c` 907→597. Re-verificación
+   nm+grep previa (el plan pedía re-confirmar `GPS_set_next_wp` tras la fase 8):
+   `GPS_reset_nav`, `updateGpsStateForHomeAndHoldMode`,
+   `updateGpsWaypointsAndMode` sin llamadores (nm: ausentes del ELF);
+   `GPS_set_next_wp` huérfano (sus llamadores :678/:702 estaban dentro de
+   `updateGpsWaypointsAndMode`; la llamada de `serial_msp.c:1595` cayó en 8.1)
+   → eliminada también, con los estáticos huérfanos `posholdPID[2]` y
+   `nav_rated[2]`. En mixer.c, cascada exclusiva documentada como desviación:
+   `mixTable`, `servoMixer` (+guarda vacía), bloque `USE_SERVOS` completo
+   (`forwardAuxChannelsToServos` —su único llamador estaba comentado dentro de
+   `writeServos`—, `updateGimbalServos`, `writeServos`) y
+   `determineServoMiddleOrForwardFromChannel`. Conservados tras verificación:
+   `GPS_angle` (lo leen `pid.c:144/258/395` y `display.c:1042`), `servoDirection`
+   (llamador vivo `serial_cli.c:1819` bajo `USE_CLI`), `nav`/`heading`
+   (vivos), `check_missed_wp`, `GPS_distance_cm_bearing`, `GPS_calc_location_error`,
+   `GPS_calc_longitude_scaling`, `loadCustomServoMixer`/`currentServoMixer`/
+   `useServo`/`servoConf` (usos vivos). Cabeceras `navigation.h` (4) y `mixer.h`
+   (2) limpiadas. −435 líneas.
+5. **9.5 (paso 7):** `TIME_SECTION_BEGIN/END`, `DEBUG_SECTION_TIMES` y
+   `sectionTimes[2][4]` fuera (cero usuarios fuera de debug.h/c; la rama `#else`
+   era inalcanzable). Conservados `debug[0..3]` (los leen `display.c:1049/1184`
+   y `serial_msp.c:1008-1014`). −26 líneas.
+6. **9.6 (pasos 8-9):** `build_config.c/h` **conservados** — la condición del
+   plan no se cumple (30 includers de `build_config.h`, `UNUSED(` 54 usos, y
+   `build_config.c` ejecuta asserts de compilación motores/servos).
+   `calculateThrottleStatus` (rc_controls.c) eliminada: cuerpo íntegramente
+   comentado, sin `return` (devolvía indeterminado, oculto por
+   `-Wno-return-type`). Sus 3 llamadas (el plan listaba 2; `frsky.c` no estaba
+   y su referencia habría roto el enlace): `failsafe.c:188` (bloque if fuera —
+   la comparación se evaluaba contra un valor indeterminado; `throttleLowPeriod`
+   conserva sus rutas deterministas :61/:217/:275), `battery.c:226` y
+   `frsky.c:201` (resultado usado solo dentro de `/*...*/` → variable muerta;
+   cero cambio de comportamiento). Declaración de `rc_controls.h:151` fuera.
+   Residuo anotado: `deadband3dThrottle` (failsafe.c:54/:82) queda write-only.
+   −21 líneas.
+7. **9.7 (paso 10):** `rx/rx.c` — fragmento puro-comentario del handling PWM
+   fuera (auditoría 337-362 → numeración actual 337-345; el fragmento MSP ya
+   fue reemplazado en fase 8 por la nota de :330; el handling PPM vivo intacto;
+   el bloque `SERIAL_RX` con FEATURE_RX_SERIAL comentado es alcance de fase 10).
+   `telemetry/mavlink.c` — 10 líneas de comentario fuera (descripciones de
+   parámetros y llamadas alternativas de los cinco `sendMavlink*`). NOTA: el
+   rango "106-110" de la auditoría incluye la línea VIVA 109
+   (`mavlink_msg_global_position_int_pack`) — se borró solo lo comentado puro,
+   verificado por script que las 5 llamadas vivas siguen en el fichero.
+   `tracker/TinyGPS.c` **sin acción**: el ítem 59-61 (centinelas
+   `GPS_INVALID_F_*` comentados) ya se resolvió en fase 3 (valores restaurados
+   como código vivo); el ítem "80-82" no casa con código comentado en ninguna
+   revisión (en el base son líneas vivas de `TinyGPS_encode`) — discrepancia de
+   la auditoría. Residuos anotados: bloque `/*void sendBatteryVoltage() {...*/`
+   de mavlink.c y `rc_controls.c:94-100` (listados en auditoría, fuera del
+   alcance textual del paso 10). −19 líneas.
+
+**Tests:**
+- T1 (grep): cero referencias vivas a los símbolos eliminados (stubs HOTT,
+  `init_Gtune`/`calculate_Gtune`, `hsvToRgb24`, `applyAltHold`/
+  `updateAltHoldState`/`updateSonarAltHoldState`/
+  `altitudeHoldGetEstimatedAltitude`/`calculateAltHoldThrottleAdjustment`,
+  `mixTable`/`writeServos`/`servoMixer`/`updateGimbalServos`/
+  `forwardAuxChannelsToServos`/`determineServoMiddleOrForwardFromChannel`,
+  `GPS_reset_nav`/`GPS_set_next_wp`/`updateGps*`, `posholdPID`/`nav_rated`,
+  `TIME_SECTION_*`/`sectionTimes`, `calculateThrottleStatus`). Los
+  supervivientes son nombres distintos (`posholdPID_PARAM`, `customServoMixer`,
+  `servoMixers`, `loadCustomServoMixer`) o comentarios que documentan decisiones.
+- T2: build SUCCESS tras cada sub-commit (9.1: 32,5 s; 9.2: 46,4 s; 9.3: 14,5 s;
+  9.4: 16,1 s; 9.5+9.6: 11,4 s; 9.7: 14,0 s). Repo compilable en todo momento.
+- T3: clean build SUCCESS en 46,2 s. **229 → 225 warnings (−4, todo explicado):**
+  la diferencia son 4 `command-line option '-Wno-*'` de cc1plus que emitía
+  `hott.cpp` (único TU C++ eliminado; estos avisos se emiten por TU para las
+  opciones -Wno inválidas en C++). Los 37 warnings de código reales son
+  idénticos (192+30+7 → 188+30+7; la única diferencia aparente en el diff es
+  el wrapping de línea del mismo `esp32-hal-spi.c:582`). "multiple common"/
+  "multiple definition"/"implicit declaration": **0**. Ningún warning nuevo en
+  los ficheros de la fase. Evidencia: `docs/refactor/fase9-build.log`.
+- T4: RAM 16,7 % (54.596 B, **−16 B**: −8 en 9.4 por los estáticos
+  `posholdPID`/`nav_rated`, −8 en 9.5+9.6); flash 89,3 % (1.170.426 B,
+  **−44 B**: −10 en 9.4, −34 en 9.6 — `calculateThrottleStatus` sí estaba
+  enlazada en el ELF); `firmware.bin` 1.199.632 B (**−48 B**). 9.1/9.2/9.3/9.7
+  sin cambio de métricas (peso muerto solo de fuente o nunca compilado).
+  Ninguna métrica crece.
+- T5: flasqueo SUCCESS en 37,1 s (1.199.632 B escritos, hash verificado —
+  coincide con `firmware.bin`). Captura de arranque con RTS-only assertado en
+  COM49 (variante de com_listen que evita el modo download de DTR+RTS ambos):
+  reset `rst:0x17 (CHIP_USB_UART_RESET)`, boot `SPI_FAST_FLASH_BOOT`, y las 7
+  líneas esperadas (las 5 del plan §3.3 + las 2 de ruido benigno del
+  coprocesador; timestamp `rpc_core` 3520 ms como desde Fase 6). Evidencia:
+  `docs/refactor/fase9-boot.log`.
+- T6: verificación estática — HUD lee `debug[0..3]` (intactos), `GPS_angle`
+  (conservado), CLI/MSP sin cambios funcionales; `failsafe` conserva sus rutas
+  deterministas de `throttleLowPeriod`. Validación hardware pendiente junto con
+  T6(b) de Fase 7 (rumbo brújula a 400 kHz, necesita MAG conectado).
+
+**Warnings antes/después:** 229 → 225 (−4 explicados; 0 nuevos).
+
+**Incidencias:** (1) `Select-Object -First` en el pipeline de build mató a
+`pio run` a mitad (exit 1 artefacto) → captura completa con `Out-String` y
+filtro posterior. (2) La primera versión del script de 9.4 tenía un bug (M23
+borraba también el `#endif` de la guarda USE_SERVOS) — detectado en revisión
+previa a la ejecución y corregido; ningún fichero se modificó con el bug.
+(3) El rango de auditoría "mavlink.c:106-110" incluye una línea viva —
+resuelto por contenido (solo comentario puro) + verificación script de las
+llamadas vivas. (4) "TinyGPS.c:80-82" de la auditoría no corresponde a código
+comentado en ninguna revisión — documentado, sin acción. (5) La captura de
+arranque DTR+RTS-ambos (procedimiento antiguo) vuelve a confirmar el modo
+download; el método RTS-only es el estable.
+
+**Aceptación (plan §Fase 9):** build SUCCESS ✓; ficheros/funciones muertos
+eliminados ✓ (10 pasos del plan ejecutados; 2 verificados "sin acción"
+documentados); upload + arranque OK ✓; HUD/CLI/brújula/GPS: verificación
+estática ✓ + hardware pendiente.
+
+**Siguiente fase:** Fase 10 — Código muerto de I/O/sensores/RX (decisión D3:
+protocolos RX serial sbus/sumd/sumh/xbus/spektrum, ~1.450 líneas).
