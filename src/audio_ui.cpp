@@ -3,12 +3,8 @@
 #include <ESP_I2S.h>
 #include <math.h>
 #include "audio_ui.h"
+#include "pins_config.h" // Fase 14 (P2-16): pines de audio, fuente única de verdad
 
-#define AUDIO_I2S_MCLK  13
-#define AUDIO_I2S_BCLK  12
-#define AUDIO_I2S_WS    10
-#define AUDIO_I2S_DOUT  9
-#define AUDIO_PA_EN     11
 #define ES8311_ADDR     0x18
 #define SAMPLE_RATE     16000
 

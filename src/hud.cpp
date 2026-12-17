@@ -649,9 +649,18 @@ static void render_diag_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     fill_rect(16, 56, 376, 190, C_PANEL);
     draw_rect(16, 56, 376, 190, C_BORDER);
     draw_text(28, 70,  "JP1 PINS (3.3V ONLY):", C_CYAN, 2);
-    draw_text(28, 100, "PAN:28  TILT:29  BEEP:51", C_WHITE, 2);
-    draw_text(28, 130, "MAG I2C: 30/31   LED:52", C_WHITE, 2);
-    draw_text(28, 160, "TLM UART:32/33   GPS:49/50", C_WHITE, 2);
+    // Fase 14 (P2-16): cadenas generadas desde los macros de target.h (via
+    // platform.h) en vez de texto literal; la salida en pantalla es idéntica.
+    char pinsBuf[48];
+    snprintf(pinsBuf, sizeof(pinsBuf), "PAN:%d  TILT:%d  BEEP:%d",
+             SERVO_PAN_GPIO_PIN, SERVO_TILT_GPIO_PIN, BEEP_GPIO_PIN);
+    draw_text(28, 100, pinsBuf, C_WHITE, 2);
+    snprintf(pinsBuf, sizeof(pinsBuf), "MAG I2C: %d/%d   LED:%d",
+             I2C_EXT_SDA_PIN, I2C_EXT_SCL_PIN, LED0_GPIO_PIN);
+    draw_text(28, 130, pinsBuf, C_WHITE, 2);
+    snprintf(pinsBuf, sizeof(pinsBuf), "TLM UART:%d/%d   GPS:%d/%d",
+             UART1_TX_PIN, UART1_RX_PIN, UART2_TX_PIN, UART2_RX_PIN);
+    draw_text(28, 160, pinsBuf, C_WHITE, 2);
     char info[48];
     snprintf(info, sizeof(info), "MAG:%s  I2C ERR:%u", hud_has_mag() ? "OK" : "NO", (unsigned)i2cGetErrorCounter());
     draw_text(28, 198, info, hud_has_mag() ? C_GREEN : C_AMBER, 2);
