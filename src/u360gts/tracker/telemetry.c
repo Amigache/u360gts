@@ -30,9 +30,8 @@ int32_t telemetry_lat = 0;
 int32_t telemetry_lon = 0;
 int16_t telemetry_alt = 0;
 int16_t telemetry_sats = 0;
-int32_t telemetry_time = 0;
-int32_t telemetry_date = 0;
-int16_t telemetry_age = 0;
+uint32_t telemetry_time = 0;
+uint32_t telemetry_date = 0;
 
 
 uint8_t telemetry_failed_cs = 0;
@@ -133,8 +132,8 @@ void gps_encodeTargetData(uint8_t c) {
         telemetry_alt = (int16_t)(altitude() / 100);
         gotAlt = true;
       }
-      //date and time
-      get_datetime(&telemetry_date, &telemetry_time, &telemetry_age);
+      //date and time (age not consumed; get_datetime tolerates NULL)
+      get_datetime(&telemetry_date, &telemetry_time, NULL);
       //course (angle)
       telemetry_course = f_course();
       //speed
