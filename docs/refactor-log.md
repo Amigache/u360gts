@@ -1553,3 +1553,106 @@ usuario continuará con el resto del listado; el punto de reversión
 aislado de la tabla de botones (d50d0f1) sigue disponible por si acaso.
 
 **Siguiente fase:** Fase 15 (plan :517-534).
+
+---
+
+## Fase 15 - Robustez P3 (tag `fase-15-fin`) - CIERRE DEL PLAN
+
+Branch `refactor/plan-auditoria`, tag de inicio `fase-15-inicio` (en
+`11010a3`). 3 sub-commits de código (pasos 1-3 del plan) + 2 decisiones
+documentadas (pasos 4-5).
+
+**15.1 (4b889d4) - paso 1, GT911 doble dirección (P3-29):**
+- gt911_touch.cpp::begin() prueba 0x5D y 0x14 (el GT911 latchea su
+  dirección según el pin INT en el arranque del chip; antes solo se
+  probaba 0x5D con ESP_ERROR_CHECK = abort si no respondía). La que
+  responda se queda (el init lee el PRODUCT_ID 0x8140 y falla con NACK
+  si la dirección no existe); en la ruta de error se libera el panel IO
+  antes de reintentar. Fail-fast si ambas fallan. En la JC4880P443
+  TP_RST/TP_INT son -1 (el driver ni resetea ni muestrea INT): el
+  fallback cubre el chip latched en la otra dirección.
+
+**15.2 (89429a0) - paso 2, botón virtual desacoplado (P3-30):**
+- esp32_virtual_home_btn se escribe ahora en hud_update en el mismo
+  ciclo del polling de táctil (~30 ms), no en render_hud_page (que
+  dependía del throttle de repintado de 250 ms + latencia del blit
+  rotado). Solo se asesta en la página HUD; otras páginas → 0 (cada
+  ciclo, no solo al redibujar: tapa un latente de diag/wifi, que no
+  llegaban a escribir el botón). esp32_virtual_menu_btn: todos sus
+  writes eran 0 (nunca se asestaba) → eliminados.
+- Feedback del long-press de SET HOME: el núcleo dispara RESET HOME al
+  soltar con >2000 ms mantenido (tracker/main.c:1166), hoy no evidente.
+  Tracking homeHoldActive/homeHoldStartMs en hud_update; al cruzar el
+  umbral (HOME_RESET_HOLD_MS=2000) se fuerza repintado inmediato y el
+  botón se dibuja en C_RED con "RESET HOME!".
+
+**15.3 (ccb5f89) - paso 3, delays de arranque (P3-33):**
+- Metodología: instrumentación temporal [F15DBG] (esp_timer + printf
+  IDF; retirada antes del commit) + script de medición con marcas de
+  tiempo (t0=apertura de puerto que resetea la placa).
+- Datos: u360gts_init completo = 96 ms; detectMag = 23 ms (rm3100 fail
+  1 ms, qmc5883l fail 22 ms, hmc5883l fail 0 ms - los "~1,35 s" de la
+  auditoría NO se materializan sin chip: NACK I2C inmediato). El cuello
+  real es wifi_mgr_init = ~3,7 s (timeout RPC coprocesador hosted
+  ~2,86 s + softAP ~0,84 s) - plataforma, fuera de alcance.
+- Cambios: main.cpp delay(200)→delay(50) (-150 ms) y fuera el
+  delay(50) tras ledInit en u360gts_init.c (-50 ms; ledInit es pura
+  config GPIO en ESP32P4). Ambos residuales del port 9068537.
+- Medición antes/después (Ready!): 5355 ms → ~5101-5129 ms (-200..-250
+  ms). Cruce independiente: el rpc_core error sale a IDF 3320 ms vs
+  3519/3536 ms (-200 ms exactos).
+- Sin cambio (documentado): delays del panel ST7701 (secuencia vendor);
+  GT911 10ms x2 (no se ejecutan: TP_RST=-1); display.c 2x200ms (fuera
+  de la ruta de arranque); hmc5883l (medido 0 ms sin chip); RM3100
+  delay(1..2) de reintentos (medidos ~0-1 ms en ruta de fallo; son
+  histéresis de recuperación del bus - se conservan pese a la sugerencia
+  del plan, con datos).
+
+**Paso 4 (watchdog) - DIFERIDO DE NUEVO (decisión documentada):**
+- La fase 6.5 lo pospuso a esta fase "reintentando con la lección
+  aprendida" (solo al final del setup, timeout generoso, probar
+  boot-loops). Las premisas no se cumplen: (a) "probar boot-loops"
+  requiere inyección deliberada de colgos + observabilidad que este
+  entorno no tiene (CLI inalcanzable, motivo original del aplazamiento);
+  (b) failureMode (fase 6) NO cubre un boot-loop de WDT (cada arranque
+  tiene éxito y limpia fail_count); (c) el usuario estaba en mitad de la T6 de
+  la fase 14 - un WDT que se disparase repetidamente se viviría como
+  "reinicios aleatorios". No hay infraestructura WDT en src (grep vacío)
+  y no hay bloqueos conocidos en el lazo (objetivo de la fase 6).
+- Propuesta para el usuario (opt-in tras T6): WDT de tarea de 10 s al
+  final del setup + contador de arranques con reset_reason de WDT.
+
+**Paso 5 (P3-34, filtrado condicional de parsers RX) - NO-OP:**
+- El plan lo condiciona a D4=b "y que la flash lo exija". D4 por
+  defecto = (a) mantener todos los parsers, y la flash está en 88,0 %
+  (1.153.100/1.310.720 B) con margen holgado. No se hace.
+
+**Tests:** T2 build SUCCESS en los 3 sub-ciclos (15.1: 4 unidades;
+15.2: 1; 15.3: 2). T3 al cierre: clean build SUCCESS 47,2 s, 162
+unidades, 0 errores, 34 warnings (idénticos a fase-14-fin). T4: RAM
+53.720 B (+8 B: estáticos del long-press); flash 1.153.100 B (+168 B:
+fallback GT911 + long-press, neto de los delays eliminados);
+firmware.bin 1.182.464 B. T5: flasqueo SUCCESS + arranque completo
+hasta Ready! (evidencia `docs/refactor/fase15-boot.log`). Medición de
+arranque (T6 de la fase): antes 5355 ms → después ~5101-5129 ms
+(evidencias `docs/refactor/fase15-boot-antes.log` y
+`docs/refactor/fase15-boot-despues.log`). T6 funcional completa:
+pendiente de usuario (táctil ambas direcciones, SET HOME tap y
+long-press con feedback, arranque).
+
+**Criterios de cierre del plan (§6):**
+1. Tags fase-0-inicio..fase-15-fin: ✓ (este tag cierra la serie).
+2. platformio.ini sin -fcommon ni flags -Wno-*: ✓ (verificado, grep
+   vacío).
+3. Warnings muy por debajo del baseline: ✓ 34 vs 521; "multiple
+   common" 0; "implicit declaration" 0 (verificado en
+   `docs/refactor/fase15-build.log`).
+4. Firmware flashea y arranca con el log esperado: ✓ (T5; secuencia
+   Booting → audio ES8311+NS4150 → core → AP u360gts-P4 UP → Ready!).
+5. refactor-log completo baseline → cada fase: ✓ (este fichero).
+6. LICENSE + README + docs de arquitectura: ✓ (fase 13, 8836747).
+
+**Plan de refactorización: COMPLETADO** (fases 0-15, con las fases
+diferidas/parciales documentadas: WDT pendiente de decisión del
+usuario, T6(b) compass 400 kHz de fase 7 pendiente de hardware MAG,
+confirmación visual HUD fase 12 opcional).
