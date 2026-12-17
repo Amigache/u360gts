@@ -96,9 +96,14 @@ extern bool trackingStarted;
 extern bool homeSet;
 extern positionVector_t targetPosition;
 
-uint16_t distance = 0;
+// Fase 4 (separacion RX/TX): 'distance' y 'azimuth' son estado propio del TX MFD
+// y pasan a static (antes colisionaban con el estado RX de tracker/mfd.c).
+// 'altitude' DEBE permanecer global: telemetry.c:133-134 invoca implicitamente
+// altitude() (sin definicion C en el arbol) y hoy enlaza contra esta variable -
+// bug latente documentado en docs/refactor-log.md (fix diferido a fase 13).
+static uint16_t distance = 0;
 uint16_t altitude = 0;
-uint16_t azimuth = 0;
+static uint16_t azimuth = 0;
 
 #define CYCLETIME            200
 

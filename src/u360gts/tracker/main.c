@@ -221,7 +221,9 @@ float currentSpeed = 0;
 //uint16_t eps_frequency = 0;
 
 //TELEMETRY VARS
-uint16_t distance;
+// Fase 4: eliminada la global 'distance' (unicamente escrita en updateTargetPosition,
+// sin lectores; colisionaba con el buffer TX de telemetry/mfd.c). La distancia RX
+// consumela updateMFD() via getDistance().
 bool mfdTestMode;
 bool gotAlt;
 bool gotFix;
@@ -945,7 +947,6 @@ void updateTargetPosition(void){
 			targetPosition.alt = getTargetAlt(telemetry_home_alt);
 
 			if(PROTOCOL(TP_MFD)){
-				distance = getDistance();
 				targetPosition.heading = getAzimuth() * 10;
 			}
 			else{
