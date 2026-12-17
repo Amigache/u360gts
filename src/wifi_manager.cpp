@@ -1,7 +1,9 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
+#include <nvs.h>
 #include <stdio.h>
+#include <string.h>
 #include "wifi_manager.h"
 // Fase 14 (P2-17): prototipos compartidos (esp32_udp_telemetry_push,
 // esp32_tcp_*, cliMode...) en include/esp32_glue.h (antes: extern local).
@@ -79,6 +81,45 @@ static void wifi_event_handler(WiFiEvent_t event, WiFiEventInfo_t info)
 }
 
 static wifi_target_t currentTarget = WIFI_TARGET_ELRS;
+static char customSsid[33] = "";
+static char customPass[65] = "";
+static wifi_scan_item_t scanResults[WIFI_SCAN_MAX];
+static int scanCount = 0;
+static bool scanInProgress = false;
+
+static void wifi_nvs_load(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("wifi_cfg", NVS_READONLY, &h) != ESP_OK) return;
+    uint8_t tgt = 0;
+    if (nvs_get_u8(h, "target", &tgt) == ESP_OK && tgt <= WIFI_TARGET_CUSTOM) {
+        currentTarget = (wifi_target_t)tgt;
+    }
+    size_t slen = sizeof(customSsid);
+    if (nvs_get_str(h, "ssid", customSsid, &slen) != ESP_OK) {
+        customSsid[0] = '\0';
+    }
+    size_t plen = sizeof(customPass);
+    if (nvs_get_str(h, "pass", customPass, &plen) != ESP_OK) {
+        customPass[0] = '\0';
+    }
+    nvs_close(h);
+    if (currentTarget == WIFI_TARGET_CUSTOM && customSsid[0] == '\0') {
+        currentTarget = WIFI_TARGET_ELRS;
+    }
+}
+
+static void wifi_nvs_save(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("wifi_cfg", NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_u8(h, "target", (uint8_t)currentTarget);
+    nvs_set_str(h, "ssid", customSsid);
+    nvs_set_str(h, "pass", customPass);
+    nvs_commit(h);
+    nvs_close(h);
+}
+
 static WiFiUDP udpElrs;
 static WiFiUDP udpMlrs;
 static bool udpStarted = false;
@@ -196,18 +237,24 @@ static void udp_out_flush(void)
 
 void wifi_mgr_init(void)
 {
+    wifi_nvs_load();
     wifiStarted = false;
     wifi_mgr_reconnect();
 }
 
-// Fase 14 (P2-21): la selección ELRS/mLRS estaba duplicada en
-// wifi_mgr_reconnect() y en el reintento periódico de wifi_mgr_loop().
+// Fase 14 (P2-21): la selección ELRS/mLRS/Custom centralizada en un único punto.
 static void wifi_begin_current_target(void)
 {
     if (currentTarget == WIFI_TARGET_ELRS) {
         WiFi.begin(ELRS_SSID, ELRS_PASS);
-    } else {
+    } else if (currentTarget == WIFI_TARGET_MLRS) {
         WiFi.begin(MLRS_SSID, MLRS_PASS);
+    } else if (customSsid[0] != '\0') {
+        if (customPass[0] != '\0') {
+            WiFi.begin(customSsid, customPass);
+        } else {
+            WiFi.begin(customSsid);
+        }
     }
 }
 
@@ -239,7 +286,115 @@ void wifi_mgr_reconnect(void)
 void wifi_mgr_set_target(wifi_target_t target)
 {
     currentTarget = target;
+    wifi_nvs_save();
     wifi_mgr_reconnect();
+}
+
+void wifi_mgr_connect_custom(const char *ssid, const char *pass)
+{
+    if (!ssid || ssid[0] == '\0') return;
+    snprintf(customSsid, sizeof(customSsid), "%s", ssid);
+    snprintf(customPass, sizeof(customPass), "%s", pass ? pass : "");
+    currentTarget = WIFI_TARGET_CUSTOM;
+    wifi_nvs_save();
+    Serial.printf("[wifi] Custom target set: %s (pass=%s)\n",
+                  customSsid, customPass[0] ? "***" : "OPEN");
+    wifi_mgr_reconnect();
+}
+
+void wifi_mgr_start_scan(void)
+{
+    if (!wifiStarted) return;
+    WiFi.scanDelete();
+    scanCount = 0;
+    scanInProgress = true;
+    int r = WiFi.scanNetworks(true /* async */, false /* show_hidden */);
+    if (r == WIFI_SCAN_FAILED) {
+        scanInProgress = false;
+        Serial.println("[wifi] Async scan failed to start");
+    } else {
+        Serial.println("[wifi] Async scan started");
+    }
+}
+
+bool wifi_mgr_is_scanning(void)
+{
+    return scanInProgress;
+}
+
+int wifi_mgr_get_scan_count(void)
+{
+    return scanCount;
+}
+
+bool wifi_mgr_get_scan_item(int idx, wifi_scan_item_t *out)
+{
+    if (!out || idx < 0 || idx >= scanCount) return false;
+    *out = scanResults[idx];
+    return true;
+}
+
+static void wifi_poll_scan(void)
+{
+    if (!scanInProgress) return;
+    int n = WiFi.scanComplete();
+    if (n == WIFI_SCAN_RUNNING) return;
+
+    scanCount = 0;
+    if (n > 0) {
+        for (int i = 0; i < n; i++) {
+            String s = WiFi.SSID(i);
+            if (s.length() == 0) continue;
+            int32_t rssi = WiFi.RSSI(i);
+            bool isOpen = (WiFi.encryptionType(i) == WIFI_AUTH_OPEN);
+
+            // Deduplicate SSIDs (keep strongest RSSI)
+            int dup = -1;
+            for (int j = 0; j < scanCount; j++) {
+                if (strcmp(scanResults[j].ssid, s.c_str()) == 0) {
+                    dup = j;
+                    break;
+                }
+            }
+            if (dup >= 0) {
+                if (rssi > scanResults[dup].rssi) {
+                    scanResults[dup].rssi = rssi;
+                    scanResults[dup].open = isOpen;
+                }
+                continue;
+            }
+            if (scanCount < WIFI_SCAN_MAX) {
+                snprintf(scanResults[scanCount].ssid, sizeof(scanResults[scanCount].ssid), "%s", s.c_str());
+                scanResults[scanCount].rssi = rssi;
+                scanResults[scanCount].open = isOpen;
+                scanCount++;
+            } else {
+                // Replace weakest entry if stronger
+                int worst = 0;
+                for (int j = 1; j < scanCount; j++) {
+                    if (scanResults[j].rssi < scanResults[worst].rssi) worst = j;
+                }
+                if (rssi > scanResults[worst].rssi) {
+                    snprintf(scanResults[worst].ssid, sizeof(scanResults[worst].ssid), "%s", s.c_str());
+                    scanResults[worst].rssi = rssi;
+                    scanResults[worst].open = isOpen;
+                }
+            }
+        }
+        // Sort strongest RSSI first
+        for (int i = 0; i < scanCount - 1; i++) {
+            for (int j = i + 1; j < scanCount; j++) {
+                if (scanResults[j].rssi > scanResults[i].rssi) {
+                    wifi_scan_item_t tmp = scanResults[i];
+                    scanResults[i] = scanResults[j];
+                    scanResults[j] = tmp;
+                }
+            }
+        }
+    }
+    WiFi.scanDelete();
+    scanInProgress = false;
+    Serial.printf("[wifi] Scan complete: %d unique networks\n", scanCount);
 }
 
 wifi_target_t wifi_mgr_get_target(void)
@@ -272,6 +427,7 @@ void wifi_mgr_loop(void)
 
     uint32_t now = millis();
     tcp_cli_loop();
+    wifi_poll_scan();
     bool staConnected = (WiFi.status() == WL_CONNECTED);
     if (staConnected != staWasConnected) {
         staWasConnected = staConnected;
@@ -295,9 +451,9 @@ void wifi_mgr_loop(void)
         pump_udp(udpMlrs, udpPacketCount);
     } else if (now - lastLoopMs >= 100) {
         lastLoopMs = now;
-        // Pause STA scanning while in CLI mode or while a Wi-Fi CLI client is connected.
+        // Pause STA scanning while in CLI mode, while a manual scan runs, or while a Wi-Fi CLI client is connected.
         // Otherwise retry every 15s (leaving ~13s quiet on SoftAP channel for macOS/Android WPA2).
-        if (!cliMode && !(tcpCli && tcpCli.connected()) && (now - lastReconnectAttemptMs >= 15000)) {
+        if (!scanInProgress && !cliMode && !(tcpCli && tcpCli.connected()) && (now - lastReconnectAttemptMs >= 15000)) {
             wifi_begin_current_target();
             lastReconnectAttemptMs = now;
         }
@@ -312,7 +468,9 @@ bool wifi_mgr_is_connected(void)
 
 const char *wifi_mgr_get_target_ssid(void)
 {
-    return (currentTarget == WIFI_TARGET_ELRS) ? ELRS_SSID : MLRS_SSID;
+    if (currentTarget == WIFI_TARGET_ELRS) return ELRS_SSID;
+    if (currentTarget == WIFI_TARGET_MLRS) return MLRS_SSID;
+    return customSsid[0] ? customSsid : "(SIN RED)";
 }
 
 void wifi_mgr_get_ip(char *buf, size_t len)

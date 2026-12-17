@@ -107,17 +107,11 @@ void st7701_lcd::begin()
         }
     };
 
-    const esp_lcd_panel_dev_config_t panel_config = {
-        // el orden de los designadores debe coincidir con el orden de
-        // declaracion de esp_lcd_panel_dev_config_t en ESP-IDF >= 5.5
-        // Fase 7: usa el pin pasado al constructor (LCD_RST de
-        // pins_config.h) en vez del literal GPIO_NUM_5; un valor negativo
-        // desactiva el reset hardware (convención de la API esp_lcd).
-        .reset_gpio_num = (gpio_num_t)_lcd_rst,
-        .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
-        .bits_per_pixel = 16,
-        .vendor_config = &vendor_config,
-    };
+    esp_lcd_panel_dev_config_t panel_config = {};
+    panel_config.reset_gpio_num = (gpio_num_t)_lcd_rst;
+    panel_config.rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB;
+    panel_config.bits_per_pixel = 16;
+    panel_config.vendor_config = &vendor_config;
     ESP_ERROR_CHECK(esp_lcd_new_panel_st7701(io_handle, &panel_config, &panel_handle));
     ESP_ERROR_CHECK(esp_lcd_panel_reset(panel_handle));
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));

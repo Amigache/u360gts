@@ -76,7 +76,15 @@ typedef enum {
     PAGE_DIAG = 2,
     PAGE_WIFI = 3,
     PAGE_CFG = 4,
+    PAGE_WIFI_SCAN = 5,
+    PAGE_WIFI_PASS = 6,
 } hud_page_t;
+
+// Wi-Fi scan / password keyboard state
+static char wifiSelectedSsid[33] = "";
+static char wifiPassBuf[65] = "";
+static bool kbdShift = false;
+static bool kbdSym = false;
 
 // Fase 14 (P2-18 bis): fuera los #define HUD_FEAT_* (duplicaban los valores
 // de features_e de config/config.h). config.h es C++-safe (pragma once, solo
@@ -124,7 +132,7 @@ static const char *get_proto_name(uint16_t proto)
     return "CUSTOM";
 }
 
-// Compact 5x7 font for ASCII 0x20 (' ') .. 0x5F ('_')
+// Compact 5x7 font for ASCII 0x20 (' ') .. 0x7E ('~') (uppercase + lowercase + symbols)
 static const uint8_t font5x7[][5] = {
     {0x00,0x00,0x00,0x00,0x00}, {0x00,0x00,0x5F,0x00,0x00}, {0x00,0x07,0x00,0x07,0x00}, {0x14,0x7F,0x14,0x7F,0x14},
     {0x24,0x2A,0x7F,0x2A,0x12}, {0x23,0x13,0x08,0x64,0x62}, {0x36,0x49,0x55,0x22,0x50}, {0x00,0x05,0x03,0x00,0x00},
@@ -142,6 +150,15 @@ static const uint8_t font5x7[][5] = {
     {0x01,0x01,0x7F,0x01,0x01}, {0x3F,0x40,0x40,0x40,0x3F}, {0x1F,0x20,0x40,0x20,0x1F}, {0x3F,0x40,0x38,0x40,0x3F},
     {0x63,0x14,0x08,0x14,0x63}, {0x07,0x08,0x70,0x08,0x07}, {0x61,0x51,0x49,0x45,0x43}, {0x00,0x7F,0x41,0x41,0x00},
     {0x02,0x04,0x08,0x10,0x20}, {0x00,0x41,0x41,0x7F,0x00}, {0x04,0x02,0x01,0x02,0x04}, {0x40,0x40,0x40,0x40,0x40},
+    // 0x60 '`' .. 0x7E '~'
+    {0x00,0x01,0x02,0x04,0x00}, {0x20,0x54,0x54,0x54,0x78}, {0x7F,0x48,0x44,0x44,0x38}, {0x38,0x44,0x44,0x44,0x20},
+    {0x38,0x44,0x44,0x48,0x7F}, {0x38,0x54,0x54,0x54,0x18}, {0x08,0x7E,0x09,0x01,0x02}, {0x0C,0x52,0x52,0x52,0x3E},
+    {0x7F,0x08,0x04,0x04,0x78}, {0x00,0x44,0x7D,0x40,0x00}, {0x20,0x40,0x44,0x3D,0x00}, {0x7F,0x10,0x28,0x44,0x00},
+    {0x00,0x41,0x7F,0x40,0x00}, {0x7C,0x04,0x18,0x04,0x78}, {0x7C,0x08,0x04,0x04,0x78}, {0x38,0x44,0x44,0x44,0x38},
+    {0x7C,0x14,0x14,0x14,0x08}, {0x08,0x14,0x14,0x18,0x7C}, {0x7C,0x08,0x04,0x04,0x08}, {0x48,0x54,0x54,0x54,0x20},
+    {0x04,0x3F,0x44,0x40,0x20}, {0x3C,0x40,0x40,0x20,0x7C}, {0x1C,0x20,0x40,0x20,0x1C}, {0x3C,0x40,0x30,0x40,0x3C},
+    {0x44,0x28,0x10,0x28,0x44}, {0x0C,0x50,0x50,0x50,0x3C}, {0x44,0x64,0x54,0x4C,0x44}, {0x00,0x08,0x36,0x41,0x00},
+    {0x00,0x00,0x7F,0x00,0x00}, {0x00,0x41,0x36,0x08,0x00}, {0x08,0x04,0x08,0x10,0x08},
 };
 
 static void fill_rect(int x, int y, int w, int h, uint16_t c)
@@ -200,8 +217,7 @@ static void draw_circle(int cx, int cy, int r, uint16_t c)
 
 static void draw_char(int x, int y, char ch, uint16_t c, int scale)
 {
-    if (ch >= 'a' && ch <= 'z') ch -= 32;
-    if (ch < 0x20 || ch > 0x5F) ch = '?';
+    if (ch < 0x20 || ch > 0x7E) ch = '?';
     const uint8_t *glyph = font5x7[ch - 0x20];
     for (int col = 0; col < 5; col++) {
         uint8_t bits = glyph[col];
@@ -401,10 +417,14 @@ static const hud_btn_t BTN_DIAG_T2   = { 537, 220, 118, 80, 27 };
 static const hud_btn_t BTN_DIAG_T3   = { 666, 220, 118, 80, 28 };
 static const hud_btn_t BTN_DIAG_BACK = { 16,  376, 376, 88, 29 };
 // Pagina WIFI / TELEMETRY LINK
-static const hud_btn_t BTN_WIFI_ELRS   = { 436, 56,  348, 88, 31 };
-static const hud_btn_t BTN_WIFI_MLRS   = { 436, 160, 348, 88, 32 };
-static const hud_btn_t BTN_WIFI_RECONN = { 436, 264, 348, 88, 33 };
+static const hud_btn_t BTN_WIFI_ELRS   = { 436, 56,  348, 66, 31 };
+static const hud_btn_t BTN_WIFI_MLRS   = { 436, 134, 348, 66, 32 };
+static const hud_btn_t BTN_WIFI_SCAN   = { 436, 212, 348, 66, 35 };
+static const hud_btn_t BTN_WIFI_RECONN = { 436, 290, 348, 66, 33 };
 static const hud_btn_t BTN_WIFI_BACK   = { 16,  376, 768, 88, 34 };
+// Pagina WIFI SCAN
+static const hud_btn_t BTN_SCAN_BACK   = { 16,  382, 376, 82, 61 };
+static const hud_btn_t BTN_SCAN_RESCAN = { 408, 382, 376, 82, 62 };
 
 static void set_banner(const char *msg)
 {
@@ -627,7 +647,8 @@ static void render_menu_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     snprintf(protoBtn, sizeof(protoBtn), "TLM: %s", get_proto_name(hud_get_protocol()));
 
     char wifiBtn[36];
-    const char *wTarget = (wifi_mgr_get_target() == WIFI_TARGET_ELRS) ? "ELRS" : "MLRS";
+    wifi_target_t wt = wifi_mgr_get_target();
+    const char *wTarget = (wt == WIFI_TARGET_ELRS) ? "ELRS" : (wt == WIFI_TARGET_MLRS ? "MLRS" : "CUSTOM");
     if (wifi_mgr_is_connected()) {
         snprintf(wifiBtn, sizeof(wifiBtn), "WIFI %s (%ddBm)", wTarget, wifi_mgr_get_rssi());
     } else {
@@ -836,10 +857,14 @@ static void render_wifi_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
     snprintf(line, sizeof(line), "ESTADO: %s", conn ? "CONECTADO" : "BUSCANDO...");
     draw_text(28, 76, line, conn ? C_GREEN : C_AMBER, 2);
 
-    snprintf(line, sizeof(line), "MODO:   %s", (wifi_mgr_get_target() == WIFI_TARGET_ELRS) ? "ELRS BACKPACK" : "MLRS AP UDP");
+    wifi_target_t wt = wifi_mgr_get_target();
+    const char *modeStr = (wt == WIFI_TARGET_ELRS) ? "ELRS BACKPACK"
+                        : (wt == WIFI_TARGET_MLRS) ? "MLRS AP UDP"
+                                                   : "WIFI CUSTOM";
+    snprintf(line, sizeof(line), "MODO:   %s", modeStr);
     draw_text(28, 118, line, C_CYAN, 2);
 
-    snprintf(line, sizeof(line), "SSID: %s", wifi_mgr_get_target_ssid());
+    snprintf(line, sizeof(line), "SSID: %.24s", wifi_mgr_get_target_ssid());
     draw_text(28, 160, line, C_WHITE, 2);
 
     snprintf(line, sizeof(line), "IP:     %s", ipBuf);
@@ -854,20 +879,201 @@ static void render_wifi_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
 
     bool w1 = btn_pressed(&BTN_WIFI_ELRS, touched, tx, ty);
     bool w2 = btn_pressed(&BTN_WIFI_MLRS, touched, tx, ty);
+    bool wScan = btn_pressed(&BTN_WIFI_SCAN, touched, tx, ty);
     bool w3 = btn_pressed(&BTN_WIFI_RECONN, touched, tx, ty);
     bool bk = btn_pressed(&BTN_WIFI_BACK, touched, tx, ty);
 
     if (tap) {
         if (w1) { trigger_flash(31); wifi_mgr_set_target(WIFI_TARGET_ELRS); }
         else if (w2) { trigger_flash(32); wifi_mgr_set_target(WIFI_TARGET_MLRS); }
+        else if (wScan) {
+            trigger_flash(35);
+            wifi_mgr_start_scan();
+            currentPage = PAGE_WIFI_SCAN;
+            return;
+        }
         else if (w3) { trigger_flash(33); wifi_mgr_reconnect(); }
         else if (bk) { trigger_flash(34); currentPage = PAGE_MENU; return; }
     }
 
-    btn_draw(&BTN_WIFI_ELRS, "USAR ELRS BACKPACK", (wifi_mgr_get_target() == WIFI_TARGET_ELRS) ? C_CYAN : C_BORDER, w1);
-    btn_draw(&BTN_WIFI_MLRS, "USAR MLRS AP UDP", (wifi_mgr_get_target() == WIFI_TARGET_MLRS) ? C_CYAN : C_BORDER, w2);
+    btn_draw(&BTN_WIFI_ELRS, "USAR ELRS BACKPACK", (wt == WIFI_TARGET_ELRS) ? C_CYAN : C_BORDER, w1);
+    btn_draw(&BTN_WIFI_MLRS, "USAR MLRS AP UDP", (wt == WIFI_TARGET_MLRS) ? C_CYAN : C_BORDER, w2);
+    btn_draw(&BTN_WIFI_SCAN, "ESCANEAR WIFIS", (wt == WIFI_TARGET_CUSTOM) ? C_GREEN : C_CYAN, wScan);
     btn_draw(&BTN_WIFI_RECONN, "RECONECTAR WIFI", C_AMBER, w3);
     btn_draw(&BTN_WIFI_BACK, "< BACK TO MENU", C_BORDER, bk);
+}
+
+static void render_wifi_scan_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
+{
+    bool scanning = wifi_mgr_is_scanning();
+    int count = wifi_mgr_get_scan_count();
+
+    draw_text(16, 14, "ESCANEAR REDES WIFI", C_WHITE, 3);
+    char stBuf[32];
+    if (scanning) {
+        snprintf(stBuf, sizeof(stBuf), "ESCANEANDO...");
+        draw_text(520, 20, stBuf, C_AMBER, 2);
+    } else {
+        snprintf(stBuf, sizeof(stBuf), "%d REDES", count);
+        draw_text(610, 20, stBuf, C_CYAN, 2);
+    }
+
+    if (scanning) {
+        draw_round_border(16, 66, 768, 296, 14, C_AMBER, C_PANEL);
+        draw_text(200, 198, "BUSCANDO REDES WIFI...", C_AMBER, 3);
+    } else if (count == 0) {
+        draw_round_border(16, 66, 768, 296, 14, C_BORDER, C_PANEL);
+        draw_text(150, 198, "NO SE ENCONTRARON REDES", C_GRAY, 3);
+    } else {
+        for (int i = 0; i < count && i < WIFI_SCAN_MAX; i++) {
+            wifi_scan_item_t item;
+            if (!wifi_mgr_get_scan_item(i, &item)) continue;
+            int col = i % 2;
+            int row = i / 2;
+            int bx = (col == 0) ? 16 : 408;
+            int by = 60 + row * 78;
+            int bw = 376;
+            int bh = 68;
+            bool p = touched && hit(tx, ty, bx, by, bw, bh);
+            if (tap && p) {
+                trigger_flash(70 + i);
+                snprintf(wifiSelectedSsid, sizeof(wifiSelectedSsid), "%s", item.ssid);
+                wifiPassBuf[0] = '\0';
+                kbdShift = false;
+                kbdSym = false;
+                if (item.open) {
+                    wifi_mgr_connect_custom(wifiSelectedSsid, "");
+                    currentPage = PAGE_WIFI;
+                } else {
+                    currentPage = PAGE_WIFI_PASS;
+                }
+                return;
+            }
+            uint16_t sigCol = (item.rssi >= -65) ? C_GREEN : (item.rssi >= -80 ? C_AMBER : C_RED);
+            uint16_t bg = p ? C_BTN_ON : C_PANEL;
+            draw_round_border(bx, by, bw, bh, 12, p ? C_CYAN : C_BORDER, bg);
+
+            char nameLine[26];
+            snprintf(nameLine, sizeof(nameLine), "%.20s", item.ssid);
+            draw_text(bx + 12, by + 12, nameLine, C_WHITE, 2);
+
+            char metaLine[28];
+            snprintf(metaLine, sizeof(metaLine), "%s  %ld dBm",
+                     item.open ? "ABIERTA" : "WPA/KEY", (long)item.rssi);
+            draw_text(bx + 12, by + 40, metaLine, sigCol, 2);
+        }
+    }
+
+    bool bk = btn_pressed(&BTN_SCAN_BACK, touched, tx, ty);
+    bool rs = btn_pressed(&BTN_SCAN_RESCAN, touched, tx, ty);
+    if (tap) {
+        if (bk) { trigger_flash(61); currentPage = PAGE_WIFI; return; }
+        if (rs && !scanning) { trigger_flash(62); wifi_mgr_start_scan(); }
+    }
+    btn_draw(&BTN_SCAN_BACK, "< VOLVER", C_BORDER, bk);
+    btn_draw(&BTN_SCAN_RESCAN, scanning ? "ESCANEANDO..." : "REESCANEAR", C_CYAN, rs);
+}
+
+static void render_wifi_pass_page(bool touched, bool tap, uint16_t tx, uint16_t ty)
+{
+    char hdr[48];
+    snprintf(hdr, sizeof(hdr), "RED: %.30s", wifiSelectedSsid);
+    draw_text(16, 8, hdr, C_CYAN, 2);
+
+    // Password input box + Backspace button
+    draw_round_border(16, 34, 616, 52, 10, C_CYAN, C_PANEL);
+    size_t plen = strlen(wifiPassBuf);
+    char disp[68];
+    snprintf(disp, sizeof(disp), "%s_", wifiPassBuf);
+    int pScale = (plen < 24) ? 3 : 2;
+    const char *showStr = disp;
+    if (pScale == 2 && plen > 46) {
+        showStr = disp + (plen - 46);
+    }
+    draw_text(26, (pScale == 3) ? 49 : 53, showStr, C_WHITE, pScale);
+
+    bool bsPressed = touched && hit(tx, ty, 644, 34, 140, 52);
+    if (tap && bsPressed) {
+        trigger_flash(81);
+        if (plen > 0) wifiPassBuf[plen - 1] = '\0';
+    }
+    draw_button(644, 34, 140, 52, "BORRAR", C_RED, bsPressed, 81, 2);
+
+    // 4-row QWERTY keyboard
+    static const char *const rowsLower[3] = { "1234567890", "qwertyuiop", "asdfghjkl" };
+    static const char *const rowsUpper[3] = { "1234567890", "QWERTYUIOP", "ASDFGHJKL" };
+    static const char *const rowsSym[3]   = { "!@#$%&*()-", "_+=/;:.,?'", "[]{}<>\\|~" };
+    const char *const *rows = kbdSym ? rowsSym : (kbdShift ? rowsUpper : rowsLower);
+    const char *row4 = kbdSym ? "\"^`~-._" : (kbdShift ? "ZXCVBNM" : "zxcvbnm");
+
+    for (int r = 0; r < 3; r++) {
+        int nKeys = (int)strlen(rows[r]);
+        int kw = (nKeys == 10) ? 72 : 78;
+        int step = (nKeys == 10) ? 77 : 84;
+        int x0 = (nKeys == 10) ? 16 : 22;
+        int ky = 98 + r * 72;
+        for (int i = 0; i < nKeys; i++) {
+            int kx = x0 + i * step;
+            bool kp = touched && hit(tx, ty, kx, ky, kw, 64);
+            if (tap && kp && plen + 1 < sizeof(wifiPassBuf)) {
+                audio_play_tap();
+                wifiPassBuf[plen] = rows[r][i];
+                wifiPassBuf[plen + 1] = '\0';
+                plen++;
+            }
+            char lbl[2] = { rows[r][i], '\0' };
+            draw_button(kx, ky, kw, 64, lbl, C_BORDER, kp, -1, 3);
+        }
+    }
+
+    // Row 4: MAY + 7 keys + SYM
+    int r4y = 314;
+    bool shP = touched && hit(tx, ty, 16, r4y, 110, 64);
+    bool syP = touched && hit(tx, ty, 672, r4y, 112, 64);
+    if (tap && shP) { audio_play_tap(); kbdSym = false; kbdShift = !kbdShift; }
+    if (tap && syP) { audio_play_tap(); kbdSym = !kbdSym; }
+    draw_button(16, r4y, 110, 64, kbdShift ? "MAY*" : "MAY", kbdShift ? C_CYAN : C_BORDER, shP, -1, 2);
+    for (int i = 0; i < 7; i++) {
+        int kx = 136 + i * 76;
+        bool kp = touched && hit(tx, ty, kx, r4y, 70, 64);
+        if (tap && kp && plen + 1 < sizeof(wifiPassBuf)) {
+            audio_play_tap();
+            wifiPassBuf[plen] = row4[i];
+            wifiPassBuf[plen + 1] = '\0';
+            plen++;
+        }
+        char lbl[2] = { row4[i], '\0' };
+        draw_button(kx, r4y, 70, 64, lbl, C_BORDER, kp, -1, 3);
+    }
+    draw_button(672, r4y, 112, 64, kbdSym ? "ABC" : "SYM", kbdSym ? C_AMBER : C_BORDER, syP, -1, 2);
+
+    // Bottom action row
+    int by = 392;
+    bool cCan = touched && hit(tx, ty, 16,  by, 180, 72);
+    bool cSpc = touched && hit(tx, ty, 208, by, 220, 72);
+    bool cClr = touched && hit(tx, ty, 440, by, 128, 72);
+    bool cCon = touched && hit(tx, ty, 580, by, 204, 72);
+
+    if (tap) {
+        if (cCan) { trigger_flash(82); currentPage = PAGE_WIFI_SCAN; return; }
+        if (cSpc && plen + 1 < sizeof(wifiPassBuf)) {
+            audio_play_tap();
+            wifiPassBuf[plen] = ' ';
+            wifiPassBuf[plen + 1] = '\0';
+        }
+        if (cClr) { trigger_flash(83); wifiPassBuf[0] = '\0'; }
+        if (cCon) {
+            trigger_flash(84);
+            wifi_mgr_connect_custom(wifiSelectedSsid, wifiPassBuf);
+            currentPage = PAGE_WIFI;
+            return;
+        }
+    }
+
+    draw_button(16,  by, 180, 72, "CANCELAR", C_BORDER, cCan, 82, 2);
+    draw_button(208, by, 220, 72, "ESPACIO",  C_BORDER, cSpc, -1, 2);
+    draw_button(440, by, 128, 72, "LIMPIAR",  C_AMBER,  cClr, 83, 2);
+    draw_button(580, by, 204, 72, "CONECTAR", C_GREEN,  cCon, 84, 2);
 }
 
 static uint32_t lastDrawMs = 0;
@@ -937,6 +1143,10 @@ void hud_update(st7701_lcd *lcd, gt911_touch *touch)
         render_menu_page(touched, tap, tx, ty);
     } else if (currentPage == PAGE_WIFI) {
         render_wifi_page(touched, tap, tx, ty);
+    } else if (currentPage == PAGE_WIFI_SCAN) {
+        render_wifi_scan_page(touched, tap, tx, ty);
+    } else if (currentPage == PAGE_WIFI_PASS) {
+        render_wifi_pass_page(touched, tap, tx, ty);
     } else if (currentPage == PAGE_CFG) {
         render_cfg_page(touched, tap, tx, ty);
     } else {
