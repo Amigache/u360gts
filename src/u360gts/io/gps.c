@@ -39,7 +39,6 @@
 #include "sensors/sensors.h"
 
 #include "io/serial.h"
-#include "io/display.h"
 #include "io/gps.h"
 
 #include "flight/gps_conversion.h"
@@ -1039,11 +1038,6 @@ void gpsEnablePassthrough(serialPort_t *gpsPassthroughPort)
     LED0_OFF;
     LED1_OFF;
 
-#ifdef DISPLAY
-    if (feature(FEATURE_DISPLAY)) {
-        displayShowFixedPage(PAGE_GPS);
-    }
-#endif
     char c;
     while(1) {
         if (serialRxBytesWaiting(gpsPort)) {
@@ -1058,11 +1052,6 @@ void gpsEnablePassthrough(serialPort_t *gpsPassthroughPort)
             serialWrite(gpsPort, serialRead(gpsPassthroughPort));
             LED1_OFF;
         }
-#ifdef DISPLAY
-        if (feature(FEATURE_DISPLAY)) {
-            updateDisplay();
-        }
-#endif
     }
 }
 

@@ -67,7 +67,7 @@
 #include "io/escservo.h"
 #include "io/rc_controls.h"
 #include "io/gimbal.h"
-#include "io/display.h"
+#include "io/menu.h"
 #include "io/serial_cli.h"
 #include "io/beeper.h"
 #include "sensors/sensors.h"
@@ -118,7 +118,6 @@ void updateReadTelemetry(void);
 void updateTelemetryLost(void);
 void updateTargetPosition(void);
 void updateHeading(void);
-void updateFixedPages(void);
 void updateSetHomeByGPS(void);
 void updateMFD(void);
 void enterMenuMode(void);
@@ -252,12 +251,11 @@ unsigned long currentTimeMillis = 0;
 //RSSI
 extern uint16_t rssi;
 
-//Display
-uint8_t displayPageIndex=0;
-extern uint8_t menuState;
-extern uint8_t indexMenuOption;
+// Estado del menu de botones (reubicado desde io/display.c, Fase 18.1:
+// el renderer OLED se elimino pero la maquina de menus sigue viva)
+uint8_t menuState = 0;
+uint8_t indexMenuOption = 0;
 uint8_t menuOption;
-bool detection_title_updated = false;
 
 //COMMON VARS
 serialPort_t *trackerSerial;
@@ -499,11 +497,6 @@ void tracker_loop(void)
 
         beeperUpdate();
 
-
-	//update display
-    if (feature(FEATURE_DISPLAY)) {
-        updateDisplay();
-    }
 
 	if(feature(FEATURE_EASING)) {
 		if(millis()-easingTimer > masterConfig.easing_millis){
@@ -862,22 +855,6 @@ void updateBatteryStatus(void){
     }
 }
 
-void updateFixedPages(void){
-
-	displayPageIndex =
-			PAGE_GPS       *  (displayPageIndex == PAGE_TELEMETRY && feature(FEATURE_GPS) && !PROTOCOL(TP_MFD)) + \
-			PAGE_BATTERY   * ((displayPageIndex == PAGE_TELEMETRY && !feature(FEATURE_GPS) && (feature(FEATURE_VBAT) || feature(FEATURE_RSSI_ADC) || (masterConfig.rxConfig.rssi_channel > 0))) || (displayPageIndex == PAGE_GPS && (feature(FEATURE_VBAT) || feature(FEATURE_RSSI_ADC) || (masterConfig.rxConfig.rssi_channel > 0)))) + \
-			PAGE_TELEMETRY *  (displayPageIndex == 0);
-	if(displayPageIndex !=0 ){
-		//Show fixed page
-		displayShowFixedPage(displayPageIndex);
-	} else  {
-		//Activate cycling
-		displayResetPageCycling();
-		displayEnablePageCycling();
-	}
-}
-
 void updateServoTest(void){
 	if(PROTOCOL(TP_SERVOTEST)){
 		 if(SERVO(SERVOPAN_MOVE)) {
@@ -957,9 +934,7 @@ void updateTelemetryLost(void){
 	if(!gotTelemetry && (millis() - lostTelemetry_timer > 3000)){
 		lostTelemetry = true;
 		if(feature(FEATURE_AUTODETECT) && !isProtocolDetectionEnabled()){
-			showAutodetectingTitle(0);
 			enableProtocolDetection(masterConfig.telemetry_protocol);
-			detection_title_updated = false;
 		}
 	}
 }
@@ -1092,7 +1067,6 @@ void updateMenuButton(void){
 				if (!currentState && calib_timer == 0) {
 					calib_timer = millis();
 				} else if (currentState && millis() - calib_timer < 1000) {
-					updateFixedPages();
 					calib_timer = 0;
 				} else if (currentState && millis() - calib_timer < 1500) {
 					//button not pressed long enough
@@ -1321,12 +1295,9 @@ void enterMenuMode(void){
 	saveLastTilt(false);
 	menuState = MENU_ROOT;
 	indexMenuOption=0;
-	displayShowFixedPage(PAGE_MENU);
 }
 void exitMenuMode(void) {
 	menuState = MENU_IDEL;
-	displayResetPageCycling();
-	displayEnablePageCycling();
 }
 
 void processMenuRoot(void){
@@ -1564,7 +1535,6 @@ void proccessMenu(uint8_t menuButton) {
 			indexMenuOption=0;
 		// detect if exitMenuMode() was called
 		//if (menuState != MENU_IDEL)
-		//	 displayShowFixedPage(PAGE_MENU);
 	}
 }
 
@@ -1763,12 +1733,6 @@ void updateProtocolDetection(void){
                 settingHome = true;
         }
         disableProtocolDetection();
-        detection_title_updated = false;
-    }
-
-    if(detection_title_updated == false){
-        updateDisplayProtocolTitle(detected_protocol);
-        detection_title_updated = true;
     }
 
 }

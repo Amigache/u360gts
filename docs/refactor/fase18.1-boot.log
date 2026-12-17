@@ -1,0 +1,48 @@
+Fase 18.1 - verificacion de arranque tras poda OLED (com_boot_measure.ps1, COM49)
+
+=== Marcas de tiempo (ms desde t0=apertura/reset) ===
+  booting    1053 ms
+  core       1362 ms
+  ap         5076 ms
+  ready      5138 ms
+
+Referencia fase 17: Ready! en 5152 ms (baseline historico 5148 ms).
+Sin regresion: 5138 ms.
+
+--- log crudo ---
+[u360gts-p4] Booting... reset_reason=11
+[touch] GT911 OK en 0x5D
+[audio] ES8311 + NS4150 ready
+[u360gts-p4] Initializing u360gts core...
+[wifi] AP u360gts-P4 UP (192.168.50.1)
+[wdt] watchdog de la task del loop activo (timeout 1 s)
+[u360gts-p4] Ready!
+ESP-ROM:esp32p4-eco2-20240710
+Build:Jul 10 2024
+rst:0x17 (CHIP_USB_UART_RESET),boot:0x30c (SPI_FAST_FLASH_BOOT)
+Core0 Saved PC:0x4ff033c4
+Core1 Saved PC:0x4fc19f7c
+SPI mode:DIO, clock div:1
+load:0x4ff33ce0,len:0x1174
+load:0x4ff29ed0,len:0xccc
+load:0x4ff2cbd0,len:0x3540
+entry 0x4ff29ed0
+[u360gts-p4] Booting... reset_reason=11
+[touch] GT911 OK en 0x5D
+[audio] ES8311 + NS4150 ready
+[u360gts-p4] Initializing u360gts core...
+E (3319) rpc_core: Response not received for [0x15e](Req_GetCoprocessorFwVersion)
+[  3339][E][esp32-hal-hosted.c:83] hostedHasUpdate(): Could not get slave firmware version: ESP_FAIL
+[wifi] AP u360gts-P4 UP (192.168.50.1)
+[wdt] watchdog de la task del loop activo (timeout 10 s)
+[u360gts-p4] Ready!
+
+Notas:
+- El primer bloque parcial es output residual del boot provocado por el
+  hard-reset del flasqueo; el script mide el ultimo bloque completo.
+- El error rpc_core (3,3 s) pertenece a wifi_mgr_init (coprocesador WiFi
+  hosted), artefacto preexistente de banco documentado en fase 17.
+- Flasqueo 18.1: esptool SUCCESS en 35,26 s (921600 baud, hash verificado,
+  hard resetting via RTS). El primer intento quedo colgado 44 min por un
+  UnicodeEncodeError de PlatformIO (pipe cp1252 sin PYTHONIOENCODING);
+  resuelto exportando PYTHONIOENCODING=utf-8.

@@ -1,41 +1,12 @@
 /*
- * This file is part of Cleanflight.
- *
- * Cleanflight is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * Cleanflight is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with Cleanflight.  If not, see <http://www.gnu.org/licenses/>.
+ * Enums de la maquina de estados del menu (botones fisicos y HUD tactil).
+ * Reubicados desde io/display.h (Fase 18.1 del plan de refactorizacion):
+ * el renderer OLED se elimino, pero estos enums los consume el sistema
+ * de menu de tracker/main.c, que sigue vivo.
+ * Codigo original de Cleanflight (GPL v2 o posterior).
  */
 
-//#define ENABLE_DEBUG_OLED_PAGE
-
-typedef enum {
-    PAGE_WELCOME,
-    PAGE_ARMED,
-    PAGE_BATTERY,
-    PAGE_TELEMETRY,
-	PAGE_CALIBRATING_MAG,
-#ifdef GPS
-    PAGE_GPS,
-#endif
-#ifdef ENABLE_DEBUG_OLED_PAGE
-    PAGE_DEBUG,
-#endif
-	PAGE_CLI_MODE,
-	PAGE_MENU,
-	PAGE_BOOT_MODE,
-	PAGE_CALIBRATING_MAG_FAILED,   // added new page for advanced calibration failure
-	PAGE_CALIBRATING_MAG_SUCCESS,  // added new page for success
-	PAGE_COUNT					   // number of elements
-} pageId_e;
+#pragma once
 
 typedef enum {
 	MENU_IDEL=0,
@@ -145,16 +116,3 @@ typedef enum {
 	OP_PAN_270_DEGREE,
 	OP_PAN_EXIT
 } panDegreeMenu_e;
-
-void updateDisplay(void);
-
-void displayShowFixedPage(pageId_e pageId);
-
-void displayEnablePageCycling(void);
-void displayDisablePageCycling(void);
-void displayResetPageCycling(void);
-void displaySetNextPageChangeAt(uint32_t futureMicros);
-void updateDisplayProtocolTitle(uint16_t protocol);
-void showAutodetectingTitle(uint16_t protocol);
-
-void displaySetPage(pageId_e pageId); // added for Pan menu

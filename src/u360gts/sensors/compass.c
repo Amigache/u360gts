@@ -50,8 +50,6 @@
 #include "config/runtime_config.h"
 #include "config/config.h"
 
-#include "io/display.h"
-
 #ifdef NAZE
 #include "hardware_revision.h"
 #endif
@@ -93,8 +91,7 @@ extern void setPanInverted(bool invert); // main.c
 int16_t magADC[XYZ_AXIS_COUNT];
 sensor_align_e magAlign = 0;   // use DEFAULT board alignment
 
-// globals to pass to display module
-uint16_t calib_rotation = 0;
+// calibration globals
 float	 radius=0;
 float 	 eValScale = 0;
 float    phase = 0;
@@ -142,7 +139,7 @@ void compassInit(void)
 
 void updateCompass(flightDynamicsTrims_t *magZero)
 {
-    static uint32_t nextUpdateAt, notifyUpdateAt = 0, tCal = 0;
+    static uint32_t nextUpdateAt, tCal = 0;
     static uint32_t axis;
 	
     static flightDynamicsTrims_t magZeroTempMin;
@@ -196,8 +193,6 @@ void updateCompass(flightDynamicsTrims_t *magZero)
 				magZeroTempMax.raw[axis] = magADC[axis];
 			}
 			
-			notifyUpdateAt = 0;
-			calib_rotation=0;
 			adc_sample = 0;
 			evSample = 0;
 			sum_vec_angle = 0;
@@ -210,28 +205,10 @@ void updateCompass(flightDynamicsTrims_t *magZero)
 			
 			DISABLE_STATE(CALIBRATE_MAG);	
 			ENABLE_PROTOCOL(TP_CALIBRATING_MAG);
-			displayShowFixedPage(PAGE_CALIBRATING_MAG);
-			//displayDisablePageCycling(); // PAGE_STATE_FLAG_CYCLE_ENABLED off, covered in the displayShowFixedPage() function call
-			//displayResetPageCycling();   // cycle index to page 1, repeated later on
 			// trigger rotation
 			pwmWriteServo(pwmPanPin, pwmPanCalibrationPulse);
 		} // end STATE(CALIBRATE_MAG)
 
-		// clear calibration notification screen
-		if (notifyUpdateAt != 0 && currentTime > notifyUpdateAt)
-		{
-			// display
-			if(cliMode) {
-			    displayShowFixedPage(PAGE_CLI_MODE);
-			    notifyUpdateAt = 0;
-			}
-			  else {
-				displayResetPageCycling();   // page 1 - telemetry
-			    displayEnablePageCycling();  // enable page cycle
-				notifyUpdateAt = 0;
-			 }
-		}
-		
 		// regular compass read - apply calibration adjustments
 		if (0 == tCal) {
 			
@@ -636,8 +613,6 @@ void updateCompass(flightDynamicsTrims_t *magZero)
 				  }
 										
 				  // 12 seconds hold time
-				  notifyUpdateAt = currentTime + 12000000;
-				  displayShowFixedPage(PAGE_CALIBRATING_MAG_SUCCESS);
 				  DISABLE_PROTOCOL(TP_CALIBRATING_MAG);
 				  // reset hardware
 				  pwmWriteServo(pwmPanPin, pwmPan0);	
@@ -648,9 +623,6 @@ void updateCompass(flightDynamicsTrims_t *magZero)
 				else {
 					printf("Failed to rotated 340 degress within time period\n");
 					// 4 second hold time
-					notifyUpdateAt = currentTime + 4000000;
-					calib_rotation=(uint16_t)sum_vec_angle;
-					displayShowFixedPage(PAGE_CALIBRATING_MAG_FAILED);			
 					DISABLE_PROTOCOL(TP_CALIBRATING_MAG);
 				    pwmWriteServo(pwmPanPin, pwmPan0);
 				    saveConfigAndNotify();

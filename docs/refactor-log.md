@@ -1938,3 +1938,72 @@ aritmética de bytes se copió literal del driver vendored.
 | `8156b3d` | 17.2: retirar drivers vendored esp_lcd_touch sin usadores |
 | `ad8b2b2` | 17.4: cierre - refactor-log + evidencias + tag `fase-17-fin` |
 | (este commit) | confirmación por el usuario del táctil físico (T6 completa) |
+
+## Fase 18 - Reducción de flash: poda de código muerto arrastrado del port (en curso)
+
+Solicitud del usuario tras el cierre de la fase 17: auditar el código innecesario
+arrastrado del port u360gts→ESP32 y optimizar para ESP32 **sin perder
+funcionalidades**. Punto de partida medido: de los 1.151.296 B de flash, `src/`
+aporta 137.561 B (el resto es ESP-IDF/Arduino/WiFi); `-Os` ya es el default de
+pioarduino y la PSRAM ya se usa (framebuffer del HUD). La poda real viene de
+módulos de Cleanflight que el tracker nunca ejecuta en runtime: vivencia
+verificada por grep de llamadores + contribución real del mapa de enlace (nm
+pre-gc sobreestima: p.ej. rc_controls 3.033 B nm vs 473 B reales).
+
+Alcance aprobado (usuario, 2026-12-17): **18.1 + 18.2 variante segura** —
+`masterConfig` se conserva intacto (los campos quedan sin usar pero la layout
+NVS no cambia → cero pérdida de settings del usuario). MAVLink no se poda: la
+fase 12 ya purgó 491→235 ficheros y los 221 headers `common/` restantes los
+incluye `common.h` incondicionalmente sin emitir código (ahorro: 0 B).
+
+### 18.1 - Renderer OLED + driver UG-2864HSWEG01
+
+**Motivo**: la pantalla de esta placa es el LCD ST7701 + táctil GT911
+(`hud.cpp`); la OLED 128x64 original del bus I2C compartido no existe.
+`displayInit` no tenía llamadores y `FEATURE_DISPLAY` estaba apagado por
+defecto, pero la CLI podía activarlo (`feature DISPLAY +`) → el loop emitiría
+tráfico I2C a un panel inexistente en cada iteración (bug latente que queda
+eliminado con la poda).
+
+**Eliminado** (68.601 B de fuente; −9.848 B de flash):
+- `src/u360gts/io/display.c` / `display.h` (renderer de páginas OLED)
+- `src/u360gts/drivers/display_ug2864hsweg01.c` / `.h` (driver del panel)
+
+**Limpieza de referencias** (main.c, serial_cli.c, compass.c, gps.c,
+rc_controls.c): `updateFixedPages()`, `displayPageIndex`,
+`detection_title_updated`, `displayCliMode()`, `notifyUpdateAt`,
+`calib_rotation` y bloques `#ifdef DISPLAY` (`DISPLAY` nunca se definía:
+código muerto ya). La tabla `featureNames` se conserva intacta: el mapeo es
+posicional (`mask = 1 << i`) y está casado con `features_e`; quitar «DISPLAY»
+desplazaría los bits de las features siguientes.
+
+**Reubicaciones** (funcionalidad viva; no se pierde nada):
+- Los enums de la máquina de estados del menú (`MENU_*`/`OP_*`) vivían en
+  `display.h` → nuevo `src/u360gts/io/menu.h` (único consumidor: main.c).
+  El primer build falló con `MENU_ROOT undeclared` y lo hizo visible.
+- `menuState`/`indexMenuOption` se definían en `display.c` → ahora se definen
+  en main.c (errores `undefined reference` en el enlace; único consumidor:
+  main.c, 72 líneas). `maxMenuOptions` no tenía lectores: murió con display.c.
+- `telemetry_failed_cs` (tracker/telemetry.c): el reset que hacía display.c era
+  irrelevante — `TinyGPS_stats` lo sobrescribe con `_failed_checksum` en cada
+  carácter GPS. Semántica conservada.
+
+**Tests**:
+- **T2**: build incremental SUCCESS; clean build SUCCESS 45,75 s, **158
+  unidades** (−2), 0 errores, **34 warnings (baseline idéntico)**
+  (`docs/refactor/fase18.1-build.log`).
+- **T4**: RAM 53.376 B (−352); flash **1.141.448 B (87,1 %; −9.848 B vs
+  1.151.296)**; firmware.bin 1.171.008 B (−9.840 B).
+- **T5**: flasqueo SUCCESS (35,26 s, hash verificado) + arranque hasta
+  «Ready!» en **5.138 ms** (referencia 5.152 ms, sin regresión;
+  `docs/refactor/fase18.1-boot.log`). Nota de banco: el primer intento de
+  flasqueo se colgó 44 min con la placa en pantalla negra (modo bootloader):
+  `UnicodeEncodeError` de PlatformIO al volcar por pipe cp1252 sin
+  `PYTHONIOENCODING=utf-8`. Muerta la cadena de procesos y reintentado con la
+  variable exportada: OK.
+
+### Commits (fase 18)
+
+| Commit | Contenido |
+|---|---|
+| (este commit) | 18.1: poda OLED + driver, reubicación menú (`io/menu.h`), log y evidencias |

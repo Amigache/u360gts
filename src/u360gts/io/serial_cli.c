@@ -53,7 +53,6 @@
 #include "io/rc_controls.h"
 #include "io/serial.h"
 #include "io/beeper.h"
-#include "io/display.h"
 
 #include "rx/rx.h"
 
@@ -84,11 +83,6 @@
 #include "common/printf.h"
 
 #include "serial_cli.h"
-
-// Fase 3 del plan de refactorización: prototipo explícito antes del uso
-// y de la definición más abajo; evita la declaración implícita previa con
-// tipos en conflicto.
-void displayCliMode(void);
 
 // FIXME remove this for targets that don't need a CLI.  Perhaps use a no-op macro when USE_CLI is not enabled
 // signal that we're in cli mode
@@ -1738,8 +1732,6 @@ void cliEnter(serialPort_t *serialPort)
     DISABLE_PROTOCOL(masterConfig.telemetry_protocol);
     ENABLE_PROTOCOL(TP_SERVOTEST);
 
-    displayCliMode();
-
     if(masterConfig.pan0_calibrated==0) cliPrint("\r\nYou must adjust the pan0 value\r\n");
 }
 
@@ -1760,10 +1752,6 @@ static void cliExit(char *cmdline)
     cliReboot();
 
     cliPort = NULL;
-    if(feature(FEATURE_DISPLAY)){
-        displayResetPageCycling();
-        displayEnablePageCycling();
-    }
 }
 
 static void cliFeature(char *cmdline)
@@ -2641,11 +2629,6 @@ void cliProcess(void)
 void cliInit(serialConfig_t *serialConfig)
 {
     UNUSED(serialConfig);
-}
-void displayCliMode(){
-    if(feature(FEATURE_DISPLAY)) {
-    	displayShowFixedPage(PAGE_CLI_MODE);
-    }
 }
 static void cliRssi(char *cmdline){
 	UNUSED(cmdline);
