@@ -64,9 +64,9 @@ Las 5 líneas esperadas del plan (§3.3) están presentes. Las dos líneas
 ### Fase 0 — Baseline y seguridad git — COMPLETADA (17/12/2026)
 
 **Commits:**
-- `7000fc7` — `fix(lcd): reorder designated initializers for ESP-IDF 5.5`
-- `46fc315` — `build: add idf_component.yml manifest (idf >= 5.1)`
-- `1602e08` — `docs: add code audit and refactoring plan`
+- `50411bd` — `fix(lcd): reorder designated initializers for ESP-IDF 5.5`
+- `d3e7e59` — `build: add idf_component.yml manifest (idf >= 5.1)`
+- `a0be101` — `docs: add code audit and refactoring plan`
 - (siguiente) — `docs(refactor): baseline de build/arranque y registro de fases`
 
 **Cambios realizados:**
@@ -259,7 +259,7 @@ Ejecutada con 4 sub-commits (estrategia exigida por el plan para esta fase
 de riesgo ALTO). Escaneo previo de usos entre ficheros de los 16 símbolos en
 colisión (11 "multiple common" + 5 "overriding") antes de tocar nada.
 
-**4.1 — Separación RXTX MFD (`azimuth`/`distance`)** — commit 15ebef5:
+**4.1 — Separación RXTX MFD (`azimuth`/`distance`)** — commit 50827fe:
 - `tracker/mfd.c` (parser RX): `azimuth` renombrado a `mfd_rx_azimuth`
   (10 ocurrencias; consistente con `mfd_distance`). Fichero no válido UTF-8
   (cp1252) → round-trip ISO-8859-1 preservando bytes, comentarios solo ASCII
@@ -281,14 +281,14 @@ colisión (11 "multiple common" + 5 "overriding") antes de tocar nada.
   valor del TX (`targetPosition.heading/10`) en vez del azimut RX parseado,
   corrompiendo el rumbo.
 
-**4.2 — Parsers frskyd/frskyx → `static`** — commit 84a0dfa:
+**4.2 — Parsers frskyd/frskyx → `static`** — commit 0b463b6:
 - `alt`, `NS`, `EW`, `sats`, `fix`, `lat_bp`, `lon_bp`, `lat_ap`, `lon_ap`
   (9 por fichero). Escaneo previo: sin usos cruzados (el `sats` de
   mavlink.c:94 es una variable local; la hipótesis del plan sobre `sats` en
   telemetry.c no se materializó — el aviso era rvosd haciendo overriding
   del common de frskyd).
 
-**4.3 — rvosd + tracker/mfd + telemetry.c + main.c** — commit a0edf74:
+**4.3 — rvosd + tracker/mfd + telemetry.c + main.c** — commit 5014737:
 - `rvosd.c`: `alt`, `sats` → `static` (ambas sin usar en ese fichero;
   round-trip latin1 por no ser UTF-8 válido).
 - `tracker/mfd.c`: `alt` → `static`.
@@ -300,7 +300,7 @@ colisión (11 "multiple common" + 5 "overriding") antes de tocar nada.
 - `main.c`: `telemetry_fixes`/`telemetry_millis` → `extern` (las
   definiciones strong ya estaban en `telemetry.c`).
 
-**4.4 — Retirar `-fcommon`** (platformio.ini:22) — commit f35044e:
+**4.4 — Retirar `-fcommon`** (platformio.ini:22) — commit f21016d:
 - Clean build SUCCESS con 0 errores "multiple definition": el mapeo de
   colisiones era completo (las 4.1-4.3 resolvieron las 16). No fue
   necesario el fallback del plan (dejar `-fcommon` puesto).
@@ -439,7 +439,7 @@ plan.
 
 **Cambios (sub-commits):**
 
-1. **`6cb5a10` (6.1) — `failureMode`** (`src/drivers_esp32p4/system_esp32p4.c`):
+1. **`3471648` (6.1) — `failureMode`** (`src/drivers_esp32p4/system_esp32p4.c`):
    el `while(1) vTaskDelay(200)` silencioso se sustituye por: log del motivo
    (`ESP_LOGE`, tabla `FAILURE_MODE_NAMES` con los 7 valores de
    `failureMode_e`), contador de fallos consecutivos en NVS (namespace
@@ -464,7 +464,7 @@ plan.
    requiere CLI (TCP 23, inalcanzable desde la máquina de desarrollo) → la
    lógica se revisó estáticamente; el arranque normal no dispara
    `failureMode` (verificado: sin líneas "FALLO CRITICO" en el log).
-2. **`ed8605f` (6.2) — `Serial0.setTxTimeoutMs(0)`: SIN APLICACIÓN (premisa
+2. **`6c6b469` (6.2) — `Serial0.setTxTimeoutMs(0)`: SIN APLICACIÓN (premisa
    del plan errónea, documentada en `main.cpp`):** el método pertenece a la
    clase CDC (`Serial` = HWCDC, ya protegido desde el baseline en
    `main.cpp:23-24`); el `HardwareSerial` de este core NO tiene
@@ -474,7 +474,7 @@ plan.
    Evidencia adicional: la línea de arranque exclusiva de `Serial0`
    ("Ready! (CLI: send RRR)") nunca llega a COM49 → COM49 es la ruta CDC,
    ya cubierta. Sin cambio de código (solo comentario).
-3. **`8c31884` (6.3) — `blinkLeds` no bloqueante** (`tracker/main.c`):
+3. **`25ddcd3` (6.3) — `blinkLeds` no bloqueante** (`tracker/main.c`):
    máquina de estados con `millis()` (`ledBlinkHalfCyclesLeft`/
    `ledBlinkNextToggleMs`/`ledBlinkLit`, semiperiodos de 250 ms con comparación
    anti-desbordamiento `(int32_t)(millis() - next) < 0`), procesada desde
@@ -485,7 +485,7 @@ plan.
    se mantienen por simetría con el original). Efecto medido: el arranque
    ahorra los 1,5 s del parpadeo síncrono (timestamp `rpc_core` del log:
    5020 → 3521 ms).
-4. **`ed7a88d` (6.4) — `updateBattery` sin `delay`** (`sensors/battery.c`):
+4. **`2f776d9` (6.4) — `updateBattery` sin `delay`** (`sensors/battery.c`):
    el `delay(VBATTERY_STABLE_DELAY)` (40 ms) se sustituye por cálculo de
    celdas **diferido**: en la transición de conexión se marca
    `batteryStabiliseDueMs = millis() + 40`; el cálculo (lectura fresca +
@@ -564,7 +564,7 @@ correcta para la brújula. Dos sub-commits (7.1 pines LCD, 7.2 I2C), flasheo
 
 **Cambios:**
 
-1. **`79e90e7` (7.1) — Pines LCD con fuente única de verdad:**
+1. **`310788c` (7.1) — Pines LCD con fuente única de verdad:**
    - `include/pins_config.h`: `LCD_RST -1` → `5`, `LCD_LED -1` → `23`
      (con comentario de procedencia).
    - `src/lcd/st7701_lcd.cpp`: el constructor ya guardaba `_lcd_rst` pero
@@ -577,7 +577,7 @@ correcta para la brújula. Dos sub-commits (7.1 pines LCD, 7.2 I2C), flasheo
      `#include "pins_config.h"`.
    - `main.cpp`: sin cambios — `st7701_lcd lcd(LCD_RST)` ya pasa el pin
      correcto automáticamente (paso 4 del plan).
-2. **`1fea5ec` (7.2) — Bus I2C de la brújula a 400 kHz:**
+2. **`9546257` (7.2) — Bus I2C de la brújula a 400 kHz:**
    - `src/drivers_esp32p4/bus_i2c_esp32p4.c:13`: `i2cFreqHz` pasa de 50000
      a `I2C_EXT_FREQ_HZ` (400000, `target.h:16`) — la define del target que
      la auditoría §5.9 señalaba como ignorada ahora se usa.
@@ -674,9 +674,9 @@ Decisiones D1-D4 ya confirmadas por el usuario (sección anterior): las cuatro
 en opción recomendada.
 
 **Commits:**
-- `47720d4` — 8.1: cadena RX muerta de `serial_msp.c` fuera (MSP solo-TX).
-- `31cec39` — 8.2: `rx/msp.c` + `rx/msp.h` eliminados.
-- `a7f1cae` — 8.3: monitoreo de batería bajo `#ifdef BATTERY_MONITOR`.
+- `88bcc0f` — 8.1: cadena RX muerta de `serial_msp.c` fuera (MSP solo-TX).
+- `ac127f3` — 8.2: `rx/msp.c` + `rx/msp.h` eliminados.
+- `5ba6b9f` — 8.3: monitoreo de batería bajo `#ifdef BATTERY_MONITOR`.
 - (siguiente) — 8.4: documentación, evidencias y tag `fase-8-fin`.
 
 **Cambios:**
@@ -799,13 +799,13 @@ sub-commit es revertible de forma independiente. Total: 41 ficheros,
 +22/−1373 líneas (neto −1351).
 
 **Commits:**
-- `d16a9e2` — 9.1: ficheros vacíos del tracker fuera + includes de config.
-- `0a8779d` — 9.2: `hott.cpp`, `gtune.c/h`, `colorconversion.c/h`.
-- `1942fb1` — 9.3: recorte de `altitudehold.c/h` a la superficie viva.
-- `d67c8c2` — 9.4: funciones muertas de `flight/` (mixer/navigation).
-- `3aa6026` — 9.5: macros TIME_SECTION de `debug.h`/`debug.c`.
-- `b4c1e79` — 9.6: `build_config` conservado + `calculateThrottleStatus`.
-- `4d5231a` — 9.7: bloques de código comentado (rx/mavlink).
+- `3523ca7` — 9.1: ficheros vacíos del tracker fuera + includes de config.
+- `f9f7060` — 9.2: `hott.cpp`, `gtune.c/h`, `colorconversion.c/h`.
+- `70af52d` — 9.3: recorte de `altitudehold.c/h` a la superficie viva.
+- `ce819f9` — 9.4: funciones muertas de `flight/` (mixer/navigation).
+- `37bd08d` — 9.5: macros TIME_SECTION de `debug.h`/`debug.c`.
+- `788a181` — 9.6: `build_config` conservado + `calculateThrottleStatus`.
+- `ebb630e` — 9.7: bloques de código comentado (rx/mavlink).
 - (siguiente) — 9.8: documentación, evidencias y tag `fase-9-fin`.
 
 **Cambios:**
@@ -957,15 +957,15 @@ parte sea revertible de forma independiente. Total: 49 ficheros,
 +25/−7118 líneas (neto −7093).
 
 **Commits:**
-- `e5b56c3` — 10.1: subsistema blackbox.
-- `384c22b` — 10.2: subsistema ledstrip/ws2811.
-- `22fff75` — 10.3: subsistemas serial_1wire + flashfs.
-- `6ba2cee` — 10.4: subsistema sonar + recorte de barometer.
-- `7b63d8f` — 10.5: pipeline RX serial + superficie muerta de rx.c
+- `25770b1` — 10.1: subsistema blackbox.
+- `1637291` — 10.2: subsistema ledstrip/ws2811.
+- `22189de` — 10.3: subsistemas serial_1wire + flashfs.
+- `d358f8d` — 10.4: subsistema sonar + recorte de barometer.
+- `553ce03` — 10.5: pipeline RX serial + superficie muerta de rx.c
   (decisión D3=a).
-- `e0a8efc` — 10.6: statusindicator (warningLed).
-- `4bc085e` — 10.7: bloques `#if 0` y comentados de display.c.
-- `9e748f9` — 10.8: ramas de boards muertos en config.c.
+- `7c83f3a` — 10.6: statusindicator (warningLed).
+- `57f88b0` — 10.7: bloques `#if 0` y comentados de display.c.
+- `01021d8` — 10.8: ramas de boards muertos en config.c.
 - (siguiente) — documentación, evidencias y tag `fase-10-fin`.
 
 **Cambios:**
@@ -1107,18 +1107,18 @@ positiva como herramienta temporal de enumeración, retirada del estado
 final de cada sub-ciclo (el plan retira flags, no añade).
 
 **Commits:**
-- `c324f6d` — 11.1: `-Wno-implicit-function-declaration` (22 llamadas sin
+- `ae50ff4` — 11.1: `-Wno-implicit-function-declaration` (22 llamadas sin
   declaración corregidas; GCC 14 trata esta clase como ERROR por defecto).
-- `2c9ef2e` — 11.2: `-Wno-return-type` (0 diagnósticos: clase ya limpia
+- `f01da0e` — 11.2: `-Wno-return-type` (0 diagnósticos: clase ya limpia
   en fases 3/10).
-- `d67b4b7` — 11.3: `-Wno-format` (2 bugs reales de formato corregidos).
-- `0b4f38e` — 11.4: `-Wno-unused-variable`/`-Wno-unused-but-set-variable`
+- `c046063` — 11.3: `-Wno-format` (2 bugs reales de formato corregidos).
+- `e669e2d` — 11.4: `-Wno-unused-variable`/`-Wno-unused-but-set-variable`
   (14 warnings corregidos).
-- `761b21a` — 11.5: `-Wno-sign-compare` (0 diagnósticos; clase verificada
+- `357f697` — 11.5: `-Wno-sign-compare` (0 diagnósticos; clase verificada
   limpia con test de control en el toolchain).
-- `528eaea` — 11.6: `-Wno-pointer-sign` (2 corregidos + overflow de
+- `f5481a8` — 11.6: `-Wno-pointer-sign` (2 corregidos + overflow de
   `get_datetime`).
-- `2a800bf` — 11.7: `-Wno-incompatible-pointer-types`/`-Wno-int-conversion`
+- `1732ac8` — 11.7: `-Wno-incompatible-pointer-types`/`-Wno-int-conversion`
   (7 errores corregidos; GCC 14 trata ambas clases como ERROR).
 - (siguiente) — documentación, evidencias y tag `fase-11-fin`.
 
@@ -1211,7 +1211,7 @@ coprocesador (idénticas a fases previas). T5 intermedio también tras
 **Incidencias:** (1) Sub-ciclo 5: errata en la edición de reversión —
 escribió `-Wno-pointer-sign` en vez de restaurar `-Wno-sign-compare`,
 generando un flag duplicado; detectada al releer platformio.ini antes de
-11.6 y corregida con `--amend` (`761b21a` es exactamente "1 deletion").
+11.6 y corregida con `--amend` (`357f697` es exactamente "1 deletion").
 (2) ltm.c figuraba como cp1252 en registros previos pero es UTF-8: el
 round-trip ISO-8859-1 es byte-exacto en ambos casos; verificado con git
 diff (solo las líneas previstas). (3) El plan (§Fase 11, ítem 6)
@@ -1235,9 +1235,9 @@ commit de documentación/evidencias. Total: 261 ficheros, +7/−116.747
 líneas (neto −116.740).
 
 **Commits:**
-- `0210ed6` — 12.1: purga del árbol mavlink vendorizado (256 ficheros,
+- `1e77dc4` — 12.1: purga del árbol mavlink vendorizado (256 ficheros,
   −116.292 líneas).
-- `fc2749e` — 12.2: exclusión de la ruta RGB del ST7701 (5 ficheros,
+- `da07db8` — 12.2: exclusión de la ruta RGB del ST7701 (5 ficheros,
   neto −448).
 - (siguiente) — documentación, evidencias y tag `fase-12-fin`.
 
@@ -1327,7 +1327,7 @@ Ejecutada en 4 sub-commits (13.1-13.4) + commit de cierre (log + evidencias).
 De los 12 pasos del plan: pasos 1+6 → 13.1; pasos 3+5 → 13.2; paso 12 → 13.3;
 pasos 8+9+11 → 13.4; pasos 2, 4, 7 y 10 → no-ops/decisiones verificadas (abajo).
 
-**13.1 (9db3838) - pasos 1 y 6 (typos):**
+**13.1 (ee0b36e) - pasos 1 y 6 (typos):**
 - io/serial.c:265: guard `USE_SOFTSERIAL1` → `USE_SOFTSERIAL2` (el bloque es
   el SoftSerial2; guard inactivo en este target - target.h define
   USE_VCP/USE_USART*, ninguna de las dos guardas se activaba nunca;
@@ -1335,7 +1335,7 @@ pasos 8+9+11 → 13.4; pasos 2, 4, 7 y 10 → no-ops/decisiones verificadas (aba
 - telemetry/mavlink.c: `MAVLIN_TELEMETRY_FIX` → `MAVLINK_TELEMETRY_FIX`
   (5 sitios: :55, :216, :220, :221, :226). `MAVLIN_` restante en src: 0.
 
-**13.2 (4c1ffa1) - pasos 3 y 5:**
+**13.2 (145e05d) - pasos 3 y 5:**
 - magHold (int16_t): definición movida de io/serial.c:80 a
   flight/navigation.c (su único usuario real: :335, :337, :344 - mantenimiento
   de rumbo); fuera el extern redundante de mw.h:20 (grep en todo src: nadie
@@ -1348,7 +1348,7 @@ pasos 8+9+11 → 13.4; pasos 2, 4, 7 y 10 → no-ops/decisiones verificadas (aba
   ISO-8859-1 (byte-exacto, verificado: 0 ocurrencias restantes, codificación
   intacta); comentario nuevo ASCII-only.
 
-**13.3 (f6159af) - paso 12 (barrido de código comentado, 127 líneas, puras
+**13.3 (3d2a20e) - paso 12 (barrido de código comentado, 127 líneas, puras
 eliminaciones):**
 - lcd/esp_lcd_st7701_mipi.c (-102): secuencias init alternativas comentadas
   dentro de vendor_specific_init_default[]; la secuencia viva queda intacta.
@@ -1366,7 +1366,7 @@ eliminaciones):**
   del plan lo acota a drivers → decisión pendiente. esp_lcd_st7701_rgb.c:201-203
   ya fue borrado en fase 12.2.
 
-**13.4 (8836747) - pasos 8, 9 y 11 (documentación):**
+**13.4 (6395e42) - pasos 8, 9 y 11 (documentación):**
 - LICENSE: texto GPL-3.0 completo y verbatim (ASCII).
 - README.md: tabla de hardware con pines verificados (target.h,
   pins_config.h, audio_ui.cpp, wifi_manager.cpp), build/flash PlatformIO,
@@ -1389,7 +1389,7 @@ eliminaciones):**
   No-op verificado.
 - Paso 7 (nanoprintf): MANTENER npf_snprintf - 30+ callsites con `%f` en
   sensors/compass.c (debug de calibración de brújula); único incluyente.
-- Paso 10 (idf_component.yml): ya commiteado (46fc315) y en uso (idf >= 5.1).
+- Paso 10 (idf_component.yml): ya commiteado (d3e7e59) y en uso (idf >= 5.1).
   Keep.
 
 **Tests:** T2 build SUCCESS en cada sub-ciclo (13.1: 2 unidades; 13.2: 44
@@ -1416,11 +1416,11 @@ corregido); upload + arranque OK ✓.
 ## Fase 14 - Refactorización estructural (tag `fase-14-fin`)
 
 Branch `refactor/plan-auditoria`, tag de inicio `fase-14-inicio` (en
-`3dcddfc` = fase-13-fin). 7 sub-commits (uno por paso del plan; el paso 5
+`db38838` = fase-13-fin). 7 sub-commits (uno por paso del plan; el paso 5
 se partió en 5a/5b porque la tabla de botones del HUD es el único punto
 con riesgo de regresión funcional y debe poder revertirse aislado).
 
-**14.1 (aff73db) - paso 1, pines únicos (P2-16):**
+**14.1 (9bb7039) - paso 1, pines únicos (P2-16):**
 - `include/pins_config.h`: añadidos los 5 pines de audio
   (AUDIO_I2S_MCLK 13, BCLK 12, WS 10, DOUT 9, PA_EN 11), movidos de
   audio_ui.cpp:7-11. El croquis docs/wiring_jc4880p443 cubre solo JP1;
@@ -1436,7 +1436,7 @@ con riesgo de regresión funcional y debe poder revertirse aislado).
 - LCD/backlight/táctil ya leían de pins_config.h desde la fase 7.
 - Build T2: SUCCESS (4 unidades). Flash +104 B (cadenas de formato).
 
-**14.2 (41a8205) - paso 2, esp32_glue.h (P2-17):**
+**14.2 (3e99868) - paso 2, esp32_glue.h (P2-17):**
 - Nuevo `include/esp32_glue.h`: prototipos compartidos núcleo C ↔ capa
   ESP32-P4 (esp32_usb_* ×5, esp32_tcp_* ×3, esp32_udp_telemetry_push,
   esp32_udp_out_write, extern cliMode) con guardas extern "C" y
@@ -1448,7 +1448,7 @@ con riesgo de regresión funcional y debe poder revertirse aislado).
 - Build T2: SUCCESS full rebuild (163 unidades), 0 errores, 37 warnings
   (la cabecera no añade ninguno). Métricas invariantes.
 
-**14.3 (7ab78bf) - paso 3, constantes centralizadas (P2-18):**
+**14.3 (dd2979c) - paso 3, constantes centralizadas (P2-18):**
 - Resolución LCD única (LCD_H_RES/LCD_V_RES de pins_config.h): fuera la
   redefinición idéntica de st7701_lcd.cpp:21-22 (y los literales 480/"20
   bloques" de fillScreen), los CONFIG_LCD_HRES/VRES de gt911_touch.cpp y
@@ -1466,7 +1466,7 @@ con riesgo de regresión funcional y debe poder revertirse aislado).
   2 usos).
 - Build T2: SUCCESS full rebuild, 0 errores, 37 warnings. Flash +4 B.
 
-**14.4 (5f8aff4) - paso 4, borrar tracker/Arduino.h (P2-19):**
+**14.4 (8e7a402) - paso 4, borrar tracker/Arduino.h (P2-19):**
 - Borrados tracker/Arduino.h y Arduino.c (solo licencia; 163 → 162
   unidades compiladas).
 - tracker/defines.h (cp1252, round-trip ISO-8859-1): `#include
@@ -1488,7 +1488,7 @@ con riesgo de regresión funcional y debe poder revertirse aislado).
 - Build T2: SUCCESS full rebuild (162 unidades), 0 errores, warnings
   37 → 34 (desaparecen los 3 "redefined"; grep del log: 0 restantes).
 
-**14.5 (017a036) - paso 5a, helpers wifi + audio (P2-21):**
+**14.5 (abe8838) - paso 5a, helpers wifi + audio (P2-21):**
 - wifi_manager.cpp: `pump_udp(WiFiUDP&, uint32_t&)` (el drenaje UDP →
   ring de telemetría estaba duplicado para udpElrs/udpMlrs) y
   `wifi_begin_current_target()` (la selección ELRS/mLRS estaba
@@ -1500,7 +1500,7 @@ con riesgo de regresión funcional y debe poder revertirse aislado).
 - Sin cambios de comportamiento (mismos buffers, mismo orden, mismos
   conteos). Build T2: SUCCESS (2 unidades). Flash −108 B.
 
-**14.6 (d50d0f1) - paso 5b, tabla de botones del HUD (P2-21):**
+**14.6 (09659f7) - paso 5b, tabla de botones del HUD (P2-21):**
 - La geometría de los 35 botones táctiles estaba duplicada (una vez en
   hit() para el estado pressed, otra en draw_button()/draw_toggle()).
   Nuevo `hud_btn_t {x,y,w,h,id}` + `btn_pressed()`/`btn_draw()`/
@@ -1514,7 +1514,7 @@ con riesgo de regresión funcional y debe poder revertirse aislado).
 - Build T2: SUCCESS (1 unidad), 0 errores, 0 warnings. Flash −160 B.
 - Punto de reversión aislado si la T6 detecta regresión de UI/táctil.
 
-**14.7 (0744a68) - paso 6, features_e vs HUD_FEAT_* (P2-18 bis):**
+**14.7 (b770773) - paso 6, features_e vs HUD_FEAT_* (P2-18 bis):**
 - Los 4 #define HUD_FEAT_* de hud.cpp duplicaban literalmente
   features_e de config/config.h (verificado uno a uno: 1<<9, 1<<10,
   1<<12, 1<<14; solo hud.cpp los usaba). El comentario antiguo decía que
@@ -1550,7 +1550,7 @@ AP+STA, CLI, servos, brújula).
 lo que he tocado ha ido relativamente bien" - sin regresiones en lo
 probado hasta el momento (navegación HUD/táctil, audio, WiFi AP). El
 usuario continuará con el resto del listado; el punto de reversión
-aislado de la tabla de botones (d50d0f1) sigue disponible por si acaso.
+aislado de la tabla de botones (09659f7) sigue disponible por si acaso.
 
 **Siguiente fase:** Fase 15 (plan :517-534).
 
@@ -1559,10 +1559,10 @@ aislado de la tabla de botones (d50d0f1) sigue disponible por si acaso.
 ## Fase 15 - Robustez P3 (tag `fase-15-fin`) - CIERRE DEL PLAN
 
 Branch `refactor/plan-auditoria`, tag de inicio `fase-15-inicio` (en
-`11010a3`). 3 sub-commits de código (pasos 1-3 del plan) + 2 decisiones
+`af08918`). 3 sub-commits de código (pasos 1-3 del plan) + 2 decisiones
 documentadas (pasos 4-5).
 
-**15.1 (4b889d4) - paso 1, GT911 doble dirección (P3-29):**
+**15.1 (33bcebf) - paso 1, GT911 doble dirección (P3-29):**
 - gt911_touch.cpp::begin() prueba 0x5D y 0x14 (el GT911 latchea su
   dirección según el pin INT en el arranque del chip; antes solo se
   probaba 0x5D con ESP_ERROR_CHECK = abort si no respondía). La que
@@ -1572,7 +1572,7 @@ documentadas (pasos 4-5).
   TP_RST/TP_INT son -1 (el driver ni resetea ni muestrea INT): el
   fallback cubre el chip latched en la otra dirección.
 
-**15.2 (89429a0) - paso 2, botón virtual desacoplado (P3-30):**
+**15.2 (36113d4) - paso 2, botón virtual desacoplado (P3-30):**
 - esp32_virtual_home_btn se escribe ahora en hud_update en el mismo
   ciclo del polling de táctil (~30 ms), no en render_hud_page (que
   dependía del throttle de repintado de 250 ms + latencia del blit
@@ -1585,7 +1585,7 @@ documentadas (pasos 4-5).
   Tracking homeHoldActive/homeHoldStartMs en hud_update; al cruzar el
   umbral (HOME_RESET_HOLD_MS=2000) se fuerza repintado inmediato y el
   botón se dibuja en C_RED con "RESET HOME!".
-- **15.2 bis (ad0501b) - fix post-T6:** la T6 de la fase 15 (usuario,
+- **15.2 bis (81a010a) - fix post-T6:** la T6 de la fase 15 (usuario,
   placa en banco) confirmó que el feedback funciona textualmente, pero
   el borde rojo quedaba enmascarado: draw_button pinta C_CYAN mientras
   el botón está "pressed" y durante el mantenimiento siempre lo está.
@@ -1604,7 +1604,7 @@ documentadas (pasos 4-5).
   de serie posteriores (arranque limpio hasta Ready!); se da por
   transitorio.
 
-**15.3 (ccb5f89) - paso 3, delays de arranque (P3-33):**
+**15.3 (089ca92) - paso 3, delays de arranque (P3-33):**
 - Metodología: instrumentación temporal [F15DBG] (esp_timer + printf
   IDF; retirada antes del commit) + script de medición con marcas de
   tiempo (t0=apertura de puerto que resetea la placa).
@@ -1670,7 +1670,7 @@ long-press con feedback, arranque).
 4. Firmware flashea y arranca con el log esperado: ✓ (T5; secuencia
    Booting → audio ES8311+NS4150 → core → AP u360gts-P4 UP → Ready!).
 5. refactor-log completo baseline → cada fase: ✓ (este fichero).
-6. LICENSE + README + docs de arquitectura: ✓ (fase 13, 8836747).
+6. LICENSE + README + docs de arquitectura: ✓ (fase 13, 6395e42).
 
 **Plan de refactorización: COMPLETADO** (fases 0-15, con las fases
 diferidas/parciales documentadas: WDT diferido por decisión del
@@ -1714,7 +1714,7 @@ entonces por decisión del usuario.
   anteriores: los mensajes visibles del proyecto son `Serial.printf`
   (`[wifi]`, `[wdt]`, `[audio]`) o `ESP_LOGE` (failureMode).
 
-### 16.1 - Núcleo WDT (`8ba4155`)
+### 16.1 - Núcleo WDT (`9148c63`)
 
 `src/main.cpp`, al final del `setup()` (antes de «Ready!»):
 - `esp_task_wdt_reconfigure()` con `timeout_ms=10000`,
@@ -1725,7 +1725,7 @@ entonces por decisión del usuario.
 - `enableLoopWDT()` para suscribir `loopTask` + feed automático.
 - Log `[wdt] watchdog de la task del loop activo (timeout 10 s)`.
 
-### 16.2 - Guard de boot-loop (`13dcdab`)
+### 16.2 - Guard de boot-loop (`a2d75ee`)
 
 `u360gtsWdtBootGuard()` en `src/drivers_esp32p4/system_esp32p4.c` (junto
 a `failureMode`): espejo de la filosofía de failureMode (fase 6) pero
@@ -1742,7 +1742,7 @@ llega a «Ready!» antes de colgarse).
   de la init lenta de WiFi, ~3,7 s). Declaración `extern "C"` en main.cpp
   (mismo patrón que `u360gts_init`/`tracker_loop`).
 
-### 16.2 bis - Diagnóstico visible (`88bcbbd`)
+### 16.2 bis - Diagnóstico visible (`bda3320`)
 
 Descubierto durante el test de disparo: la línea de diagnóstico del guard
 («Reinicio por WATCHDOG detectado... consecutivos: N») usaba `ESP_LOGW`,
@@ -1817,9 +1817,9 @@ arrancó normal (`docs/refactor/fase16-final-boot.log`): `reset_reason=11`
 
 | Commit | Contenido |
 |---|---|
-| `8ba4155` | 16.1: watchdog de la task del loop (reconfigure 10 s + enableLoopWDT) |
-| `13dcdab` | 16.2: guard de boot-loop (contador NVS + halt tras 3) |
-| `88bcbbd` | 16.2 bis: diagnóstico del guard a ESP_LOGE |
+| `9148c63` | 16.1: watchdog de la task del loop (reconfigure 10 s + enableLoopWDT) |
+| `a2d75ee` | 16.2: guard de boot-loop (contador NVS + halt tras 3) |
+| `bda3320` | 16.2 bis: diagnóstico del guard a ESP_LOGE |
 | (este commit) | 16.3: cierre - refactor-log + evidencias + tag `fase-16-fin` |
 
 ---
@@ -1859,7 +1859,7 @@ esp_lcd_touch_gt911.c, bus_i2c_esp32p4.c, audio_ui.cpp) + fuente del IDF:
    puede atascarse), fugas de heap (sin String/malloc por frame; WiFi
    manager limpio), overflow de millis() (deltas con signo/sin signo).
 
-### 17.1 - Reescritura del driver (`578aacd`)
+### 17.1 - Reescritura del driver (`576925e`)
 
 `src/touch/gt911_touch.cpp` (API pública intacta salvo `set_rotation`,
 eliminado por no tener llamadores - hud_update aplica su propia
@@ -1882,7 +1882,7 @@ transformación de coordenadas):
   REC:%lu» en la página DIAG (verde si la vía nunca ha dado errores),
   gemela del contador I2C del bus MAG.
 
-### 17.2 - Retirada de vendored (`8156b3d`)
+### 17.2 - Retirada de vendored (`4fb4c73`)
 
 `src/touch/esp_lcd_touch.{c,h}` y `src/touch/esp_lcd_touch_gt911.{c,h}`
 (934 líneas): sin ni una referencia funcional tras 17.1 (verificado por
@@ -1934,9 +1934,9 @@ aritmética de bytes se copió literal del driver vendored.
 
 | Commit | Contenido |
 |---|---|
-| `578aacd` | 17.1: GT911 vía i2c_master con timeout finito + recuperación automática + DIAG |
-| `8156b3d` | 17.2: retirar drivers vendored esp_lcd_touch sin usadores |
-| `ad8b2b2` | 17.4: cierre - refactor-log + evidencias + tag `fase-17-fin` |
+| `576925e` | 17.1: GT911 vía i2c_master con timeout finito + recuperación automática + DIAG |
+| `4fb4c73` | 17.2: retirar drivers vendored esp_lcd_touch sin usadores |
+| `a604171` | 17.4: cierre - refactor-log + evidencias + tag `fase-17-fin` |
 | (este commit) | confirmación por el usuario del táctil físico (T6 completa) |
 
 ## Fase 18 - Reducción de flash: poda de código muerto arrastrado del port
@@ -2076,8 +2076,8 @@ solo toca esas dos líneas de comentario.
 
 | Commit | Contenido |
 |---|---|
-| `8e97b36` | 18.1: poda OLED + driver, reubicación menú (`io/menu.h`), log y evidencias |
-| `1adf9cf` | 18.2: poda pid/mixer/failsafe (variante segura), `heading`→imu.c, MSP a ceros, log y evidencias; tag `fase-18-fin` |
+| `ecebe41` | 18.1: poda OLED + driver, reubicación menú (`io/menu.h`), log y evidencias |
+| `69268fd` | 18.2: poda pid/mixer/failsafe (variante segura), `heading`→imu.c, MSP a ceros, log y evidencias; tag `fase-18-fin` |
 
 ## Fase 19 - Fix visual del HUD: bordes redondeados y rosa del rumbo
 
@@ -2149,4 +2149,21 @@ la fila de tangencia (relleno y trazado rasterizan de forma distinta).
 
 | Commit | Contenido |
 |---|---|
-| (este commit) | Fix visual HUD: `draw_round_border` (resta de rellenos), `draw_circle` adaptativo, log y evidencias; tag `fase-19-fin` |
+| `78ffcdc` | Fix visual HUD: `draw_round_border` (resta de rellenos), `draw_circle` adaptativo, log y evidencias; tag `fase-19-fin` |
+
+### Nota: reescritura de autoría a noreply (GH007) — 2026-12-17
+
+Para poder subir la rama al fork público `Amigache/u360gts` se reescribieron
+los 89 commits de la rama (fases 0–19) con `git filter-branch`: el
+author/committer pasó de `amigache@hotmail.com` (correo privado en GitHub; el
+push a un repo público se rechazaba con GH007) a
+`26549315+Amigache@users.noreply.github.com`. Consecuencias:
+
+- Todos los hashes de la rama cambiaron (punta de la fase 19 reescrita:
+  `78ffcdc`, era `2c9ac36`); las referencias de este log se actualizaron a los
+  hashes nuevos.
+- Los tags `fase-*` señalan ahora los commits reescritos (mismos nombres).
+- La historia anterior al puerto ESP32-P4 (Guillesan/upstream) no se tocó: su
+  borde (`8f4f3e1`) y hashes siguen siendo válidos.
+- Los ficheros de evidencia (`docs/refactor/*.log`) son registros del momento
+  de la prueba: no se alteraron.
