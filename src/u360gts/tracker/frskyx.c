@@ -81,18 +81,20 @@ uint8_t frskyx_RxBuffer[FRSKY_RX_PACKET_SIZE];
 uint8_t telemetryState = TELEMETRY_INIT;
 
 //alt in m
-int16_t alt;
-uint8_t sats;
-uint8_t fix;
+// Fase 4: variables de parseo exclusivas de este fichero (antes globales
+// tentativas que colisionaban con frskyd.c/rvosd.c/tracker/mfd.c)
+static int16_t alt;
+static uint8_t sats;
+static uint8_t fix;
 
-uint16_t NS;
-uint16_t EW;
+static uint16_t NS;
+static uint16_t EW;
 
 //lat lon in decimal degree dd.ddddd
-uint16_t lat_bp;
-uint16_t lon_bp;
-uint16_t lat_ap;
-uint16_t lon_ap;
+static uint16_t lat_bp;
+static uint16_t lon_bp;
+static uint16_t lat_ap;
+static uint16_t lon_ap;
 
 int32_t frskyx_setLat() {
   int32_t value = coordToLong(NS == 'N' ? 1 : -1, lat_bp, lat_ap);

@@ -65,16 +65,18 @@ enum FrSkyDataState {
 static uint8_t dataState = STATE_DATA_IDLE;
 static uint8_t numPktBytes = 0;
 
-int16_t alt;
-uint16_t NS;
-uint16_t EW;
-uint8_t sats;
-uint8_t fix;
+// Fase 4: variables de parseo exclusivas de este fichero (antes globales
+// tentativas que colisionaban con frskyx.c/rvosd.c/tracker/mfd.c)
+static int16_t alt;
+static uint16_t NS;
+static uint16_t EW;
+static uint8_t sats;
+static uint8_t fix;
 
-uint16_t lat_bp;
-uint16_t lon_bp;
-uint16_t lat_ap;
-uint16_t lon_ap;
+static uint16_t lat_bp;
+static uint16_t lon_bp;
+static uint16_t lat_ap;
+static uint16_t lon_ap;
 
 int32_t prevTargetLat = 0;
 int32_t prevTargetLon = 0;
