@@ -42,11 +42,16 @@ uint16_t acc_1G = 256;          // this is the 1G measured acceleration.
 
 uint16_t calibratingA = 0;      // the calibration is done is the main loop. Calibrating decreases at each cycle down to 0, then we enter in a normal mode.
 
-extern uint16_t InflightcalibratingA;
-extern bool AccInflightCalibrationArmed;
-extern bool AccInflightCalibrationMeasurementDone;
-extern bool AccInflightCalibrationSavetoEEProm;
-extern bool AccInflightCalibrationActive;
+// Fase 5 del plan de refactorizacion: estas variables estaban declaradas
+// como extern sin definicion en todo el arbol (solo las usa
+// performInflightAccelerationCalibration, cuya cadena esta muerta hoy).
+// Se definen aqui con tipos y valores iniciales seguros para que el
+// enlazado no dependa de --gc-sections.
+uint16_t InflightcalibratingA = 0;
+bool AccInflightCalibrationArmed = false;
+bool AccInflightCalibrationMeasurementDone = false;
+bool AccInflightCalibrationSavetoEEProm = false;
+bool AccInflightCalibrationActive = false;
 
 static flightDynamicsTrims_t *accelerationTrims;
 

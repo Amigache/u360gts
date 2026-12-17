@@ -356,3 +356,76 @@ que ningún header declara `a` ni `extern uint8_t a` antes de eliminarla.
 con hardware RX: pendiente (no disponible).
 
 **Siguiente fase:** Fase 5 — Símbolos huérfanos (PPM, mw.h, acceleration).
+
+### Fase 5 — Símbolos huérfanos (PPM, mw.h, acceleration) — COMPLETADA (17/12/2026)
+
+**Objetivo:** que no quede ninguna llamada/referencia a funciones o variables
+sin definición en el árbol, de modo que el enlazado no dependa de
+`--gc-sections` (hoy las cadenas muertas las protegen; cualquier
+reactivación produciría "undefined reference").
+
+**Cambios:**
+1. **Stubs PPM** (`src/drivers_esp32p4/pwm_esp32p4.c`):
+   `isPPMDataBeingReceived()` → `false` y `resetPPMDataReceivedState()` →
+   vacía con comentario, junto al stub ya existente `isPWMDataBeingReceived`.
+   Estaban declaradas en `drivers/pwm_rx.h:35-36` y son llamadas por
+   `rx/rx.c:348,352` — código ACTIVO (el bloque de comentarios cierra en el
+   `{*/` de la línea 347), pero la función contenedora nunca se invoca:
+   cadena muerta. Se siguió la opción recomendada por el plan (stubs, no
+   borrar el bloque de rx.c — se conserva código upstream).
+2. **Nuevo `src/u360gts/io/mw_stubs.c`**: definiciones no-op de `mwDisarm`,
+   `mwArm`, `applyAndSaveAccelerometerTrimsDelta` y
+   `handleInflightCalibrationStickPosition` (declaradas en `mw.h:22-26`;
+   llamadas desde cadenas muertas: `processRcStickPositions` de
+   `io/rc_controls.c` nunca se invoca — verificado con grep — y
+   `flight/failsafe.c:249` también queda gc'd). El orden de includes sigue a
+   `io/rc_controls.c` (TU que ya compila `mw.h`): `acceleration.h` NO es
+   autocontenido (necesita `sensor_align_e`/`flightDynamicsTrims_t` de
+   `sensors/sensors.h`, `acc_t` de `drivers/accgyro.h` y `XYZ_AXIS_COUNT` de
+   `common/axis.h`).
+3. **`sensors/acceleration.c`**: las 5 variables que estaban solo como
+   extern sin definición en todo el árbol (`InflightcalibratingA`,
+   `AccInflightCalibrationArmed`, `AccInflightCalibrationMeasurementDone`,
+   `AccInflightCalibrationSavetoEEProm`, `AccInflightCalibrationActive`) se
+   definen ahora con valores seguros (0 / false). Su única usuaria,
+   `performInflightAccelerationCalibration`, tiene la llamada comentada
+   (acceleration.c:183-185) → cadena muerta.
+4. **`flight/imu.h:63`**: eliminada la declaración de `imuUpdate` (sin
+   definición ni llamadas).
+5. **`tracker/math.h:9-10`**: eliminadas las declaraciones de
+   `calcTargetDistanceAndHeading` y `setHome` (sin definición ni llamadas;
+   verificada la palabra exacta con grep — `setHomeByLocalGps` y compañía
+   son otras funciones).
+
+**Verificado y NO tocado:** `magHold` (`mw.h:20`) SÍ tiene definición en
+`io/serial.c:80` — no es huérfano. La declaración duplicada de `mwDisarm` en
+`config/runtime_config.h:137` se deja (inocua; candidata fase 9/13).
+
+**Tests:**
+- T1: `nm` — en los OBJETOS los stubs existen como `T` (2 en
+  pwm_esp32p4.c.o, 4 en mw_stubs.c.o) y las 5 variables como `B` en
+  acceleration.c.o; en el ELF final las gc-sections elimina todas (las
+  cadenas siguen muertas: footprint runtime cero, tal como anticipaba el
+  plan). Sin símbolos indefinidos (SUCCESS lo prueba).
+- T2: clean build SUCCESS.
+- T3: **229 warnings** (sin cambios), "multiple common" 0.
+- T4: RAM 54.772 B / flash 1.171.426 B / bin 1.200.496 — IDÉNTICOS a fase 4
+  (los stubs y variables no referenciados son eliminados por gc-sections).
+- T5: flasqueo (37,1 s) + arranque OK; log idéntico al baseline
+  (`docs/refactor/fase5-boot.log`).
+- T6: no aplica — sin cambios funcionales (cadenas muertas).
+
+**Warnings antes/después:** 229 → 229.
+
+**Incidencias:** (1) El primer build falló: mw_stubs.c incluía solo
+`acceleration.h` + `mw.h` y `acceleration.h` no es autocontenido → corregido
+el orden de includes siguiendo rc_controls.c. (2) La llamada a
+`performInflightAccelerationCalibration` (acceleration.c:184) está dentro de
+un bloque comentado — verificada leyendo el contexto, no es una llamada
+activa.
+
+**Aceptación (plan §Fase 5):** build SUCCESS ✓; ningún undefined symbol ✓;
+upload + arranque OK ✓.
+
+**Siguiente fase:** Fase 6 — Robustez runtime I (failureMode, Serial0,
+blinkLeds, delay de batería).

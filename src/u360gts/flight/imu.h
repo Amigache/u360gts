@@ -60,7 +60,6 @@ void imuConfigure(
     uint16_t throttle_correction_angle
 );
 
-void imuUpdate(rollAndPitchTrims_t *accelerometerTrims);
 float calculateAccZLowPassFilterRCTimeConstant(float accz_lpf_cutoff);
 
 int16_t imuCalculateHeading(t_fp_vector *vec);

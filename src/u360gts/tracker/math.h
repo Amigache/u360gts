@@ -6,8 +6,9 @@
 #include "defines.h"
 //#include "Arduino.h"
 
-void calcTargetDistanceAndHeading(positionVector_t *tracker, positionVector_t *target);
-void setHome(positionVector_t *tracker, positionVector_t *target);
+// Fase 5: eliminadas las declaraciones de calcTargetDistanceAndHeading y
+// setHome (sin definicion ni llamadas en todo el arbol; verificada la
+// palabra exacta - setHomeByLocalGps et al. son otras funciones).
 
 //Easing functions
 float easeTilt(float t, float b, float c, float d);

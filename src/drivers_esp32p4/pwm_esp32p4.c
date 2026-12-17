@@ -107,3 +107,17 @@ bool isPWMDataBeingReceived(void)
 {
     return false;
 }
+
+// Fase 5 del plan de refactorizacion: stubs del receptor PPM (declaradas en
+// pwm_rx.h y llamadas por rx.c, sin definicion en el arbol; la cadena de
+// rx.c esta muerta hoy y --gc-sections la elimina, pero estos stubs evitan
+// un "undefined reference" si se reactiva la recepcion PPM).
+bool isPPMDataBeingReceived(void)
+{
+    return false;
+}
+
+void resetPPMDataReceivedState(void)
+{
+    // Sin entrada PPM en el puerto ESP32-P4: nada que reiniciar.
+}
