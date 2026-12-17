@@ -2,8 +2,8 @@
 //
 // Sub-commits de feat/ui-lvgl:
 //   C2: MENU + SETTINGS (CFG)
-//   C3: DIAG + WIFI              <- este fichero
-//   C4: WIFI SCAN + WIFI PASS (teclado QWERTY)
+//   C3: DIAG + WIFI
+//   C4: WIFI SCAN + WIFI PASS (teclado QWERTY)  <- este fichero
 // Mientras una pagina no este portada, su build_* es vacio y ui_screens[]
 // queda a NULL: ui_goto_page() lo ignora (navegacion no-op, el boton solo
 // da el feedback verde).
@@ -34,6 +34,7 @@
 #include "ui_internal.h"
 #include "wifi_manager.h"
 #include "touch/gt911_touch.h"
+#include "audio_ui.h"
 
 extern "C" {
 #include "platform.h"
@@ -947,7 +948,7 @@ static void wifi_scan_cb(lv_event_t *e)
                     wifi_mgr_get_target() == WIFI_TARGET_CUSTOM
                         ? C565(C_GREEN) : C565(C_CYAN),
                     false); // 35: tap
-    ui_goto_page(PAGE_WIFI_SCAN); // C4: no-op hasta portar
+    ui_goto_page(PAGE_WIFI_SCAN); // hud.cpp 889-893: navega al instante
 }
 
 static void wifi_reconn_cb(lv_event_t *e)
@@ -1072,11 +1073,468 @@ void ui_update_wifi_page(void)
 }
 
 // ---------------------------------------------------------------------------
-// Stubs de las paginas pendientes (C4).
+// Estado compartido wifi scan/teclado (equivale a las estaticas de hud.cpp:
+// wifiSelectedSsid, wifiPassBuf, kbdShift, kbdSym). La pagina SCAN las
+// prepara al elegir red; la pagina PASS las consume.
+// ---------------------------------------------------------------------------
+static char wifiSelectedSsid[33] = "";
+static char wifiPassBuf[65] = "";
+static bool kbdShift = false;
+static bool kbdSym = false;
+
+// ---------------------------------------------------------------------------
+// Pagina WIFI SCAN (port de render_wifi_scan_page de hud.cpp).
+// Geometria: status derecho ((520,20) escaneando ambar / (610,20) "%d
+// REDES" cian), caja grande {16,66,768,296} radio 14 (solo escaneando /
+// 0 redes), 8 tarjetas de red 376x68 radio 12 en 2 columnas (bx 16/408,
+// by 60+fila*78), BACK {16,382,376,82}, RESCAN {408,382,376,82}.
+// Los lv_obj de tarjeta son clickable por defecto en 9.6 (lv_obj.c
+// lv_obj_constructor: obj->clickable = 1), asi que LV_EVENT_PRESSED
+// dispara sin flags extra.
 // ---------------------------------------------------------------------------
 
-void ui_build_scan_page(void) { /* pendiente C4 */ }
-void ui_update_scan_page(void) { /* pendiente C4 */ }
+static lv_obj_t *scanStatus = nullptr;
+static lv_obj_t *scanBox = nullptr;
+static lv_obj_t *scanBoxMsg = nullptr;
+static lv_obj_t *scanCards[WIFI_SCAN_MAX] = {nullptr};
+static lv_obj_t *scanCardName[WIFI_SCAN_MAX] = {nullptr};
+static lv_obj_t *scanCardMeta[WIFI_SCAN_MAX] = {nullptr};
+static lv_obj_t *scanBtnBack = nullptr;
+static lv_obj_t *scanBtnRescan = nullptr;
 
-void ui_build_pass_page(void) { /* pendiente C4 */ }
-void ui_update_pass_page(void) { /* pendiente C4 */ }
+static void scan_item_cb(lv_event_t *e)
+{
+    int i = (int)(intptr_t)lv_event_get_user_data(e);
+    wifi_scan_item_t item;
+    if (!wifi_mgr_get_scan_item(i, &item)) return;
+    // trigger_flash(70+i): solo sonido tap (el flash verde no llega a
+    // verse porque la pagina navega al instante - hud.cpp tampoco pinta
+    // el flash en las tarjetas).
+    audio_play_tap();
+    snprintf(wifiSelectedSsid, sizeof(wifiSelectedSsid), "%s", item.ssid);
+    wifiPassBuf[0] = '\0';
+    kbdShift = false;
+    kbdSym = false;
+    if (item.open) {
+        wifi_mgr_connect_custom(wifiSelectedSsid, "");
+        ui_goto_page(PAGE_WIFI);
+    } else {
+        ui_goto_page(PAGE_WIFI_PASS);
+    }
+}
+
+static void scan_back_cb(lv_event_t *e)
+{
+    (void)e;
+    ui_flash_button(scanBtnBack, C565(C_BORDER), false); // trigger_flash(61): tap
+    ui_goto_page(PAGE_WIFI);
+}
+
+static void scan_rescan_cb(lv_event_t *e)
+{
+    (void)e;
+    if (wifi_mgr_is_scanning()) return; // fiel: durante el scan no hace nada
+    ui_flash_button(scanBtnRescan, C565(C_CYAN), false); // 62: tap
+    wifi_mgr_start_scan();
+}
+
+void ui_build_scan_page(void)
+{
+    lv_obj_t *scr = lv_obj_create(nullptr);
+    ui_style_screen(scr);
+    ui_screens[PAGE_WIFI_SCAN] = scr;
+
+    // Titulo (scale 3 -> Montserrat 20)
+    lv_obj_t *title = lv_label_create(scr);
+    lv_label_set_text(title, "ESCANEAR REDES WIFI");
+    lv_obj_set_style_text_color(title, C565(C_WHITE), LV_PART_MAIN);
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_pos(title, 16, 14);
+
+    // Status derecho (posicion/color/texto por estado: los fija el timer)
+    scanStatus = lv_label_create(scr);
+    lv_label_set_text(scanStatus, "");
+    lv_obj_set_style_text_font(scanStatus, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_style_text_color(scanStatus, C565(C_AMBER), LV_PART_MAIN);
+    lv_obj_set_pos(scanStatus, 520, 20);
+
+    // Caja grande (escaneando / 0 redes): radio 14, borde por estado.
+    scanBox = lv_obj_create(scr);
+    lv_obj_set_size(scanBox, 768, 296);
+    lv_obj_set_pos(scanBox, 16, 66);
+    lv_obj_set_style_bg_color(scanBox, C565(C_PANEL), LV_PART_MAIN);
+    lv_obj_set_style_border_width(scanBox, 2, LV_PART_MAIN);
+    lv_obj_set_style_border_color(scanBox, C565(C_AMBER), LV_PART_MAIN);
+    lv_obj_set_style_radius(scanBox, 14, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(scanBox, 0, LV_PART_MAIN);
+
+    scanBoxMsg = lv_label_create(scanBox);
+    lv_label_set_text(scanBoxMsg, "");
+    lv_obj_set_style_text_font(scanBoxMsg, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_style_text_color(scanBoxMsg, C565(C_AMBER), LV_PART_MAIN);
+    lv_obj_set_pos(scanBoxMsg, 184, 132); // (200,198) absolutos
+
+    // Tarjetas de red (2 columnas x 4 filas), ocultas hasta el primer scan.
+    for (int i = 0; i < WIFI_SCAN_MAX; i++) {
+        int col = i % 2;
+        int row = i / 2;
+        int bx = (col == 0) ? 16 : 408;
+        int by = 60 + row * 78;
+        scanCards[i] = lv_obj_create(scr);
+        lv_obj_set_size(scanCards[i], 376, 68);
+        lv_obj_set_pos(scanCards[i], bx, by);
+        lv_obj_set_style_bg_color(scanCards[i], C565(C_PANEL), LV_PART_MAIN);
+        lv_obj_set_style_bg_color(scanCards[i], C565(C_BTN_ON), SEL_MAIN_PRESSED);
+        lv_obj_set_style_border_width(scanCards[i], 2, LV_PART_MAIN);
+        lv_obj_set_style_border_color(scanCards[i], C565(C_BORDER), LV_PART_MAIN);
+        lv_obj_set_style_border_color(scanCards[i], C565(C_CYAN), SEL_MAIN_PRESSED);
+        lv_obj_set_style_radius(scanCards[i], 12, LV_PART_MAIN);
+        lv_obj_set_style_pad_all(scanCards[i], 0, LV_PART_MAIN);
+        lv_obj_add_event_cb(scanCards[i], scan_item_cb, LV_EVENT_PRESSED,
+                            (void *)(intptr_t)i);
+        lv_obj_set_hidden(scanCards[i], true);
+
+        scanCardName[i] = lv_label_create(scanCards[i]);
+        lv_label_set_text(scanCardName[i], "");
+        lv_obj_set_style_text_color(scanCardName[i], C565(C_WHITE), LV_PART_MAIN);
+        lv_obj_set_style_text_font(scanCardName[i], &lv_font_montserrat_16, LV_PART_MAIN);
+        lv_obj_set_pos(scanCardName[i], 12, 12);
+
+        scanCardMeta[i] = lv_label_create(scanCards[i]);
+        lv_label_set_text(scanCardMeta[i], "");
+        lv_obj_set_style_text_font(scanCardMeta[i], &lv_font_montserrat_16, LV_PART_MAIN);
+        lv_obj_set_pos(scanCardMeta[i], 12, 40);
+    }
+
+    scanBtnBack = ui_make_button(scr, "< VOLVER", 16, 382, 376, 82,
+                                 C565(C_BORDER), scan_back_cb, nullptr);
+    scanBtnRescan = ui_make_button(scr, "REESCANEAR", 408, 382, 376, 82,
+                                   C565(C_CYAN), scan_rescan_cb, nullptr);
+}
+
+void ui_update_scan_page(void)
+{
+    if (ui_current_page != PAGE_WIFI_SCAN) return;
+
+    bool scanning = wifi_mgr_is_scanning();
+    int count = wifi_mgr_get_scan_count();
+
+    // Gate de refresco: modo (0 escaneando / 1 sin redes / 2 con redes),
+    // flanco de scanning (el fin del scan repinta aunque el count repita
+    // el anterior) y count.
+    static int lastMode = -1;
+    static int lastCount = -1;
+    static bool scanningPrev = false;
+    int mode = scanning ? 0 : (count == 0 ? 1 : 2);
+    bool edge = (mode != lastMode) || (scanning != scanningPrev);
+    scanningPrev = scanning;
+    if (!edge && count == lastCount) return;
+    lastMode = mode;
+    lastCount = count;
+
+    char stBuf[32];
+
+    if (scanning) {
+        lv_label_set_text(scanStatus, "ESCANEANDO...");
+        lv_obj_set_style_text_color(scanStatus, C565(C_AMBER), LV_PART_MAIN);
+        lv_obj_set_pos(scanStatus, 520, 20);
+        lv_obj_set_hidden(scanBox, false);
+        lv_obj_set_style_border_color(scanBox, C565(C_AMBER), LV_PART_MAIN);
+        lv_label_set_text(scanBoxMsg, "BUSCANDO REDES WIFI...");
+        lv_obj_set_style_text_color(scanBoxMsg, C565(C_AMBER), LV_PART_MAIN);
+        lv_obj_set_pos(scanBoxMsg, 184, 132);
+        for (int i = 0; i < WIFI_SCAN_MAX; i++) lv_obj_set_hidden(scanCards[i], true);
+        lv_label_set_text(ui_button_label(scanBtnRescan), "ESCANEANDO...");
+        return;
+    }
+
+    snprintf(stBuf, sizeof(stBuf), "%d REDES", count);
+    lv_label_set_text(scanStatus, stBuf);
+    lv_obj_set_style_text_color(scanStatus, C565(C_CYAN), LV_PART_MAIN);
+    lv_obj_set_pos(scanStatus, 610, 20);
+    lv_label_set_text(ui_button_label(scanBtnRescan), "REESCANEAR");
+
+    if (count == 0) {
+        lv_obj_set_hidden(scanBox, false);
+        lv_obj_set_style_border_color(scanBox, C565(C_BORDER), LV_PART_MAIN);
+        lv_label_set_text(scanBoxMsg, "NO SE ENCONTRARON REDES");
+        lv_obj_set_style_text_color(scanBoxMsg, C565(C_GRAY), LV_PART_MAIN);
+        lv_obj_set_pos(scanBoxMsg, 134, 132); // (150,198) absolutos
+        for (int i = 0; i < WIFI_SCAN_MAX; i++) lv_obj_set_hidden(scanCards[i], true);
+        return;
+    }
+
+    // Con redes: la caja grande se esconde y se pintan las tarjetas
+    // (nombre %.20s + meta "ABIERTA/WPA/KEY  rssi dBm" con color por
+    // senal: >= -65 verde, >= -80 ambar, resto rojo).
+    lv_obj_set_hidden(scanBox, true);
+    for (int i = 0; i < WIFI_SCAN_MAX; i++) {
+        wifi_scan_item_t item;
+        bool have = (i < count) && wifi_mgr_get_scan_item(i, &item);
+        if (!have) {
+            lv_obj_set_hidden(scanCards[i], true);
+            continue;
+        }
+        lv_obj_set_hidden(scanCards[i], false);
+        char nameLine[26];
+        snprintf(nameLine, sizeof(nameLine), "%.20s", item.ssid);
+        ui_label_set_if_changed(scanCardName[i], nameLine);
+        char metaLine[28];
+        snprintf(metaLine, sizeof(metaLine), "%s  %ld dBm",
+                 item.open ? "ABIERTA" : "WPA/KEY", (long)item.rssi);
+        ui_label_set_if_changed(scanCardMeta[i], metaLine);
+        lv_obj_set_style_text_color(scanCardMeta[i],
+                                    item.rssi >= -65 ? C565(C_GREEN)
+                                    : (item.rssi >= -80 ? C565(C_AMBER) : C565(C_RED)),
+                                    LV_PART_MAIN);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Pagina WIFI PASS: teclado QWERTY (port de render_wifi_pass_page de
+// hud.cpp). Teclado fiel con bucle de lv_button (no lv_keyboard, aunque
+// existe en 9.6): misma geometria (filas de 10/10/9 teclas de 72/78 px,
+// fila 4 MAY + 7 teclas + SYM, fila de acciones), mismos estados
+// shift/sym y mismo tecleo (audio_play_tap + append con guarda de buffer).
+// ---------------------------------------------------------------------------
+
+// Tabla del teclado (fiel a hud.cpp).
+static const char *const kbdRowsLower[3] = { "1234567890", "qwertyuiop", "asdfghjkl" };
+static const char *const kbdRowsUpper[3] = { "1234567890", "QWERTYUIOP", "ASDFGHJKL" };
+static const char *const kbdRowsSym[3]   = { "!@#$%&*()-", "_+=/;:.,?'", "[]{}<>\\|~" };
+static const int kbdRowKeys[3] = { 10, 10, 9 };
+
+static const char *const *kbd_rows(void)
+{
+    return kbdSym ? kbdRowsSym : (kbdShift ? kbdRowsUpper : kbdRowsLower);
+}
+
+static const char *kbd_row4(void)
+{
+    return kbdSym ? "\"^`~-._" : (kbdShift ? "ZXCVBNM" : "zxcvbnm");
+}
+
+static lv_obj_t *passHdr = nullptr;
+static lv_obj_t *passDisp = nullptr;
+static lv_obj_t *passBtnBs = nullptr;
+static lv_obj_t *passKeys[4][10] = {{nullptr}}; // filas 0-2 + fila 4 (7 teclas)
+static lv_obj_t *passBtnMay = nullptr;
+static lv_obj_t *passBtnSym = nullptr;
+static lv_obj_t *passBtnCan = nullptr;
+static lv_obj_t *passBtnSpc = nullptr;
+static lv_obj_t *passBtnClr = nullptr;
+static lv_obj_t *passBtnCon = nullptr;
+
+static void pass_refresh_keyboard(void); // definida tras los callbacks
+
+// user_data codifica (fila, indice) como fila*16 + i (i < 10 < 16).
+static void pass_key_cb(lv_event_t *e)
+{
+    int v = (int)(intptr_t)lv_event_get_user_data(e);
+    int r = v / 16, i = v % 16;
+    char ch = (r == 3) ? kbd_row4()[i] : kbd_rows()[r][i];
+    size_t plen = strlen(wifiPassBuf);
+    if (plen + 1 < sizeof(wifiPassBuf)) {
+        audio_play_tap();
+        wifiPassBuf[plen] = ch;
+        wifiPassBuf[plen + 1] = '\0';
+    }
+}
+
+static void pass_bs_cb(lv_event_t *e)
+{
+    (void)e;
+    size_t plen = strlen(wifiPassBuf);
+    if (plen > 0) wifiPassBuf[plen - 1] = '\0';
+    ui_flash_button(passBtnBs, C565(C_RED), false); // trigger_flash(81): tap
+}
+
+static void pass_may_cb(lv_event_t *e)
+{
+    (void)e;
+    audio_play_tap();
+    kbdSym = false;
+    kbdShift = !kbdShift;
+    pass_refresh_keyboard();
+}
+
+static void pass_sym_cb(lv_event_t *e)
+{
+    (void)e;
+    audio_play_tap();
+    kbdSym = !kbdSym;
+    pass_refresh_keyboard();
+}
+
+static void pass_spc_cb(lv_event_t *e)
+{
+    (void)e;
+    size_t plen = strlen(wifiPassBuf);
+    if (plen + 1 < sizeof(wifiPassBuf)) {
+        audio_play_tap();
+        wifiPassBuf[plen] = ' ';
+        wifiPassBuf[plen + 1] = '\0';
+    }
+}
+
+static void pass_clr_cb(lv_event_t *e)
+{
+    (void)e;
+    wifiPassBuf[0] = '\0';
+    ui_flash_button(passBtnClr, C565(C_AMBER), false); // 83: tap
+}
+
+static void pass_can_cb(lv_event_t *e)
+{
+    (void)e;
+    ui_flash_button(passBtnCan, C565(C_BORDER), false); // 82: tap
+    ui_goto_page(PAGE_WIFI_SCAN);
+}
+
+static void pass_con_cb(lv_event_t *e)
+{
+    (void)e;
+    wifi_mgr_connect_custom(wifiSelectedSsid, wifiPassBuf);
+    ui_flash_button(passBtnCon, C565(C_GREEN), false); // 84: tap
+    ui_goto_page(PAGE_WIFI);
+}
+
+// Repinta las teclas segun shift/sym (29 teclas + fila 4 + MAY/SYM).
+static void pass_refresh_keyboard(void)
+{
+    const char *const *rows = kbd_rows();
+    const char *row4 = kbd_row4();
+    for (int r = 0; r < 3; r++) {
+        for (int i = 0; i < kbdRowKeys[r]; i++) {
+            char lbl[2] = { rows[r][i], '\0' };
+            lv_label_set_text(ui_button_label(passKeys[r][i]), lbl);
+        }
+    }
+    for (int i = 0; i < 7; i++) {
+        char lbl[2] = { row4[i], '\0' };
+        lv_label_set_text(ui_button_label(passKeys[3][i]), lbl);
+    }
+    lv_label_set_text(ui_button_label(passBtnMay), kbdShift ? "MAY*" : "MAY");
+    ui_button_set_accent(passBtnMay, kbdShift ? C565(C_CYAN) : C565(C_BORDER));
+    lv_label_set_text(ui_button_label(passBtnSym), kbdSym ? "ABC" : "SYM");
+    ui_button_set_accent(passBtnSym, kbdSym ? C565(C_AMBER) : C565(C_BORDER));
+}
+
+void ui_build_pass_page(void)
+{
+    lv_obj_t *scr = lv_obj_create(nullptr);
+    ui_style_screen(scr);
+    ui_screens[PAGE_WIFI_PASS] = scr;
+
+    // Cabecera RED: (la refresca el timer con el ssid seleccionado)
+    passHdr = lv_label_create(scr);
+    lv_label_set_text(passHdr, "RED: ");
+    lv_obj_set_style_text_color(passHdr, C565(C_CYAN), LV_PART_MAIN);
+    lv_obj_set_style_text_font(passHdr, &lv_font_montserrat_16, LV_PART_MAIN);
+    lv_obj_set_pos(passHdr, 16, 8);
+
+    // Caja de contrasena (radio 10, borde cian) + display
+    lv_obj_t *passBox = lv_obj_create(scr);
+    lv_obj_set_size(passBox, 616, 52);
+    lv_obj_set_pos(passBox, 16, 34);
+    lv_obj_set_style_bg_color(passBox, C565(C_PANEL), LV_PART_MAIN);
+    lv_obj_set_style_border_width(passBox, 2, LV_PART_MAIN);
+    lv_obj_set_style_border_color(passBox, C565(C_CYAN), LV_PART_MAIN);
+    lv_obj_set_style_radius(passBox, 10, LV_PART_MAIN);
+    lv_obj_set_style_pad_all(passBox, 0, LV_PART_MAIN);
+
+    passDisp = lv_label_create(passBox);
+    lv_label_set_text(passDisp, "_");
+    lv_obj_set_style_text_color(passDisp, C565(C_WHITE), LV_PART_MAIN);
+    lv_obj_set_style_text_font(passDisp, &lv_font_montserrat_20, LV_PART_MAIN);
+    lv_obj_set_pos(passDisp, 10, 15); // (26,49) absolutos
+
+    passBtnBs = ui_make_button(scr, "BORRAR", 644, 34, 140, 52,
+                               C565(C_RED), pass_bs_cb, nullptr);
+
+    // Teclas: filas 0-2 (10/10/9 teclas de 72/78 px, paso 77/84) + fila 4
+    // (7 teclas de 70 px entre MAY y SYM). Escala 3 del font 5x7 ->
+    // Montserrat 20.
+    for (int r = 0; r < 3; r++) {
+        int nKeys = kbdRowKeys[r];
+        int kw = (nKeys == 10) ? 72 : 78;
+        int step = (nKeys == 10) ? 77 : 84;
+        int x0 = (nKeys == 10) ? 16 : 22;
+        int ky = 98 + r * 72;
+        for (int i = 0; i < nKeys; i++) {
+            int kx = x0 + i * step;
+            passKeys[r][i] = ui_make_button(scr, "a", kx, ky, kw, 64,
+                                            C565(C_BORDER), pass_key_cb,
+                                            (void *)(intptr_t)(r * 16 + i));
+            lv_obj_set_style_text_font(ui_button_label(passKeys[r][i]),
+                                       &lv_font_montserrat_20, LV_PART_MAIN);
+        }
+    }
+
+    int r4y = 314;
+    passBtnMay = ui_make_button(scr, "MAY", 16, r4y, 110, 64,
+                                C565(C_BORDER), pass_may_cb, nullptr);
+    for (int i = 0; i < 7; i++) {
+        int kx = 136 + i * 76;
+        passKeys[3][i] = ui_make_button(scr, "a", kx, r4y, 70, 64,
+                                        C565(C_BORDER), pass_key_cb,
+                                        (void *)(intptr_t)(3 * 16 + i));
+        lv_obj_set_style_text_font(ui_button_label(passKeys[3][i]),
+                                   &lv_font_montserrat_20, LV_PART_MAIN);
+    }
+    passBtnSym = ui_make_button(scr, "SYM", 672, r4y, 112, 64,
+                                C565(C_BORDER), pass_sym_cb, nullptr);
+
+    // Fila de acciones (y=392)
+    passBtnCan = ui_make_button(scr, "CANCELAR", 16, 392, 180, 72,
+                                C565(C_BORDER), pass_can_cb, nullptr);
+    passBtnSpc = ui_make_button(scr, "ESPACIO", 208, 392, 220, 72,
+                                C565(C_BORDER), pass_spc_cb, nullptr);
+    passBtnClr = ui_make_button(scr, "LIMPIAR", 440, 392, 128, 72,
+                                C565(C_AMBER), pass_clr_cb, nullptr);
+    passBtnCon = ui_make_button(scr, "CONECTAR", 580, 392, 204, 72,
+                                C565(C_GREEN), pass_con_cb, nullptr);
+
+    pass_refresh_keyboard(); // labels iniciales (shift/sym en false)
+}
+
+void ui_update_pass_page(void)
+{
+    if (ui_current_page != PAGE_WIFI_PASS) return;
+
+    // Cabecera con la red seleccionada
+    char hdr[48];
+    snprintf(hdr, sizeof(hdr), "RED: %.30s", wifiSelectedSsid);
+    ui_label_set_if_changed(passHdr, hdr);
+
+    // Display de contrasena: escala 3 (< 24 chars -> Montserrat 20, y 49)
+    // o 2 (-> 16, y 53) con cola visible si excede 46 chars (fiel a
+    // hud.cpp). Gate por longitud.
+    static int lastPlen = -1;
+    size_t plen = strlen(wifiPassBuf);
+    if ((int)plen != lastPlen) {
+        lastPlen = (int)plen;
+        char disp[68];
+        snprintf(disp, sizeof(disp), "%s_", wifiPassBuf);
+        const char *showStr = disp;
+        if (plen >= 24) {
+            lv_obj_set_style_text_font(passDisp, &lv_font_montserrat_16, LV_PART_MAIN);
+            lv_obj_set_pos(passDisp, 10, 19); // (26,53) absolutos
+            if (plen > 46) showStr = disp + (plen - 46);
+        } else {
+            lv_obj_set_style_text_font(passDisp, &lv_font_montserrat_20, LV_PART_MAIN);
+            lv_obj_set_pos(passDisp, 10, 15); // (26,49)
+        }
+        lv_label_set_text(passDisp, showStr);
+    }
+
+    // Teclado: repaint si shift/sym cambiaron desde el ultimo repintado
+    // (p.ej. la pagina SCAN los resetea al elegir red; MAY/SYM ya
+    // repintan en su callback, esto es la red de seguridad).
+    static bool lastShift = false, lastSym = false;
+    if (kbdShift != lastShift || kbdSym != lastSym) {
+        lastShift = kbdShift;
+        lastSym = kbdSym;
+        pass_refresh_keyboard();
+    }
+}

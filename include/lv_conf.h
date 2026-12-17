@@ -13,8 +13,26 @@
  * se engancha desde codigo con lv_tick_set_cb(cb -> millis()). Ver
  * lvgl_spike.cpp. --- */
 
-/* --- Memoria: heap por defecto (malloc/TLSF de IDF); los buffers de
- * render los gestiona el spike (heap_caps INTERNAL para DMA del DSI) --- */
+/* --- Memoria ---
+ * El default de 9.6 (LV_STDLIB_BUILTIN) crea un pool TLSF estatico de
+ * LV_MEM_SIZE (64 KB) en .bss interna: con las paginas SCAN/PASS del port
+ * (~220 objetos, el teclado QWERTY solo ~70) se queda corto y el malloc de
+ * las mascaras de radio del renderer SW devuelve NULL (Guru ~0,4 s despues
+ * de Ready). La pool se traslada a PSRAM con LV_MEM_POOL_ALLOC (definida en
+ * ui_lvgl.cpp: heap_caps SPIRAM con fallback a interna), lo que ademas
+ * libera los 64 KB de .bss para el heap del sistema (WiFi/tareas).
+ * Los buffers de render (DMA del DSI) los gestiona ui_lvgl.cpp por su
+ * cuenta (heap_caps INTERNAL para el franja de render). */
+#include <stddef.h> /* size_t en la declaracion de abajo */
+#ifdef __cplusplus
+extern "C" {
+#endif
+void *u360_lv_mem_pool_alloc(size_t size);
+#ifdef __cplusplus
+}
+#endif
+#define LV_MEM_POOL_ALLOC(size) u360_lv_mem_pool_alloc(size)
+#define LV_MEM_SIZE (192ul * 1024ul)
 
 /* --- Widgets (el resto se desactiva para ahorrar flash) --- */
 #define LV_USE_BUTTON 1

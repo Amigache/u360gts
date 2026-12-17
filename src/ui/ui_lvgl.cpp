@@ -72,6 +72,26 @@ static uint8_t *uiRotBuf = nullptr;
 ui_page_t ui_current_page = PAGE_HUD;
 lv_obj_t *ui_screens[PAGE_COUNT] = {nullptr};
 
+// Alocador del pool de LVGL (LV_MEM_POOL_ALLOC en lv_conf.h): PSRAM con
+// fallback a interna. El pool builtin default (64 KB en .bss interna) se
+// queda corto con las paginas SCAN/PASS del port (~220 objetos; el teclado
+// QWERTY solo ~70): el lv_malloc de las mascaras de radio del renderer SW
+// devolvia NULL y el primer fill redondeado crasheaba (Guru ~0,4 s despues
+// de Ready). PSRAM tiene varios MB y ademas libera los 64 KB de .bss
+// interna para el heap del sistema (WiFi/tareas). Lo llama lv_mem_init()
+// (desde lv_init): la PSRAM ya esta inicializada ahi (initArduino).
+extern "C" void *u360_lv_mem_pool_alloc(size_t size)
+{
+    void *p = heap_caps_malloc(size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!p) {
+        Serial.printf("[ui] AVISO: pool LVGL sin PSRAM (%lu B), probando interna\n",
+                      (unsigned long)size);
+        p = heap_caps_malloc(size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    }
+    if (!p) Serial.println("[ui] ERROR: pool LVGL sin memoria");
+    return p;
+}
+
 // ---------------------------------------------------------------------------
 // flush: rota la franja logica a fisica y blita al panel
 // ---------------------------------------------------------------------------
@@ -752,6 +772,8 @@ void ui_lvgl_init(st7701_lcd *lcd, gt911_touch *touch)
     lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_cfg_page(); }, 250, nullptr);
     lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_diag_page(); }, 250, nullptr);
     lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_wifi_page(); }, 250, nullptr);
+    lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_scan_page(); }, 250, nullptr);
+    lv_timer_create([](lv_timer_t *t) { (void)t; ui_update_pass_page(); }, 250, nullptr);
 
     Serial.printf("[ui] UI LVGL init OK: logico %dx%d rot90, buffer %lu B, partial\n",
                   LCD_V_RES, LCD_H_RES, (unsigned long)bufSize);
