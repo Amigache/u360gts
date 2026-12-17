@@ -55,6 +55,9 @@ batteryConfig_t *batteryConfig;
 
 static batteryState_e batteryState;
 static lowpass_t lowpassFilter;
+// Fase 6: fin de la ventana de estabilizacion de VBatt (0 = sin calculo de
+// celdas pendiente). Ver updateBattery().
+static uint32_t batteryStabiliseDueMs = 0;
 
 uint16_t batteryAdcToVoltage(uint16_t src)
 {
@@ -88,12 +91,32 @@ void updateBattery(void)
         /* Actual battery state is calculated below, this is really BATTERY_PRESENT */
         batteryState = BATTERY_OK;
         /* wait for VBatt to stabilise then we can calc number of cells
-        (using the filtered value takes a long time to ramp up) 
-        We only do this on the ground so don't care if we do block, not
-        worse than original code anyway*/
-        delay(VBATTERY_STABLE_DELAY);
-        updateBatteryVoltage();
+        (using the filtered value takes a long time to ramp up)
+        Fase 6: en vez de delay(VBATTERY_STABLE_DELAY) bloqueante, el
+        calculo de celdas se pospone hasta que transcurra la ventana de
+        estabilizacion (bloque "calculo de celdas pendiente" mas abajo).
+        Solo ocurre en tierra, al conectar la bateria. */
+        batteryStabiliseDueMs = millis() + VBATTERY_STABLE_DELAY;
+    }
+    /* battery has been disconnected - can take a while for filter cap to disharge so we use a threshold of VBATT_PRESENT_THRESHOLD_MV */
+    else if (batteryState != BATTERY_NOT_PRESENT && vbat <= VBATT_PRESENT_THRESHOLD_MV)
+    {
+        batteryState = BATTERY_NOT_PRESENT;
+        batteryCellCount = 0;
+        batteryWarningVoltage = 0;
+        batteryCriticalVoltage = 0;
+        batteryStabiliseDueMs = 0; // cancelar calculo de celdas pendiente (Fase 6)
+    }    
 
+    // Fase 6: calculo de celdas pendiente - cuando haya transcurrido la
+    // ventana de estabilizacion, calcular con una lectura fresca (equivale
+    // al delay(VBATTERY_STABLE_DELAY) original, pero sin bloquear el lazo).
+    // updateBattery se invoca cada VBATINTERVAL (~21 ms), resolucion sobrada
+    // para una ventana de 40 ms.
+    if (batteryStabiliseDueMs != 0 && batteryState == BATTERY_OK &&
+        (int32_t)(millis() - batteryStabiliseDueMs) >= 0) {
+        batteryStabiliseDueMs = 0;
+        updateBatteryVoltage();
         unsigned cells = (batteryAdcToVoltage(vbatLatestADC) / batteryConfig->vbatmaxcellvoltage) + 1;
         if (cells > 8) {
             // something is wrong, we expect 8 cells maximum (and autodetection will be problematic at 6+ cells)
@@ -103,14 +126,6 @@ void updateBattery(void)
         batteryWarningVoltage = batteryCellCount * batteryConfig->vbatwarningcellvoltage;
         batteryCriticalVoltage = batteryCellCount * batteryConfig->vbatmincellvoltage;
     }
-    /* battery has been disconnected - can take a while for filter cap to disharge so we use a threshold of VBATT_PRESENT_THRESHOLD_MV */
-    else if (batteryState != BATTERY_NOT_PRESENT && vbat <= VBATT_PRESENT_THRESHOLD_MV)
-    {
-        batteryState = BATTERY_NOT_PRESENT;
-        batteryCellCount = 0;
-        batteryWarningVoltage = 0;
-        batteryCriticalVoltage = 0;
-    }    
 
     switch(batteryState)
     {
