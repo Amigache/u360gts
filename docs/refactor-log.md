@@ -1912,9 +1912,10 @@ sano). Captura (`docs/refactor/fase17-inyeccion.log`):
 Inyección revertida; build final flasheado. Arranque normal
 (`docs/refactor/fase17-final-boot.log`): `[touch] GT911 OK en 0x5D`, WDT
 activo, «Ready!» en 5152 ms (referencia 5148 ms, sin regresión).
-**Pendiente de confirmación por el usuario**: táctil físico con el driver
-nuevo (dedo → coordenadas → HUD). La vía I2C al chip quedó probada por la
-inyección y la aritmética de bytes se copió literal del driver vendored.
+**Confirmado por el usuario** (2026-12-17): el táctil físico responde con
+normalidad (toques, navegación entre páginas y la línea «TP: ERR:0 REC:0»
+en DIAG). La vía I2C al chip también quedó probada por la inyección y la
+aritmética de bytes se copió literal del driver vendored.
 
 ### Tests
 
@@ -1927,7 +1928,7 @@ inyección y la aritmética de bytes se copió literal del driver vendored.
   por el linker y retirados); firmware.bin 1.180.848 B (−4.000 B).
 - **T5**: flasqueo SUCCESS + arranque completo hasta «Ready!» (arriba).
 - **T6**: test de inyección de fallos (arriba). Táctil físico:
-  pendiente de confirmación del usuario.
+  confirmado por el usuario (toques + navegación + línea DIAG «TP»).
 
 ### Commits
 
@@ -1935,4 +1936,5 @@ inyección y la aritmética de bytes se copió literal del driver vendored.
 |---|---|
 | `578aacd` | 17.1: GT911 vía i2c_master con timeout finito + recuperación automática + DIAG |
 | `8156b3d` | 17.2: retirar drivers vendored esp_lcd_touch sin usadores |
-| (este commit) | 17.4: cierre - refactor-log + evidencias + tag `fase-17-fin` |
+| `ad8b2b2` | 17.4: cierre - refactor-log + evidencias + tag `fase-17-fin` |
+| (este commit) | confirmación por el usuario del táctil físico (T6 completa) |
