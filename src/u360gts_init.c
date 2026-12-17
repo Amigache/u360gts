@@ -89,7 +89,10 @@ void u360gts_init(void)
     systemInit();
     latchActiveFeatures();
     ledInit();
-    delay(50);
+    // Fase 15 (P3-33): fuera el delay(50) que seguía a ledInit (residuo
+    // del port 9068537). En ESP32P4 ledInit es pura configuración GPIO
+    // (gpio_led_beeper_esp32p4.c) sin requisito de settling; medidos
+    // 50 ms de ahorro en el arranque.
 
     timerInit();
     serialInit(&masterConfig.serialConfig, false);

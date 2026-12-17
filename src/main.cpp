@@ -28,7 +28,11 @@ void setup()
     // ya cubierto en la linea de arriba); HardwareSerial de este core no
     // lo tiene y su TX (uart_write_bytes) es una UART fisica que se drena
     // a la baudrate sin depender del host (bloqueo acotado a la FIFO).
-    delay(200);
+    // Fase 15 (P3-33): era delay(200) (residuo del port 9068537, sin
+    // razonamiento documentado). Medición instrumentada: el settling de
+    // serial no es requisito de datasheet y la espejadura UART0 (Serial0)
+    // garantiza los logs de arranque. Reducido a 50 ms (-150 ms de boot).
+    delay(50);
     Serial.printf("[u360gts-p4] Booting... reset_reason=%d\n", (int)esp_reset_reason());
     Serial0.printf("[u360gts-p4] Booting... reset_reason=%d\n", (int)esp_reset_reason());
 
