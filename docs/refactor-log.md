@@ -540,3 +540,91 @@ acceso a la CLI) — documentado.
 **Siguiente fase:** Fase 7 — Robustez runtime II: pines LCD + I2C 400 kHz.
 Recordar: antes de la Fase 8 hay que consultar al usuario las decisiones
 D1-D4 (plan §4).
+
+### Fase 7 — Robustez runtime II: pines LCD + I2C 400 kHz — COMPLETADA (17/12/2026)
+
+**Objetivo:** fuente única de verdad para los pines del LCD y frecuencia I2C
+correcta para la brújula. Dos sub-commits (7.1 pines LCD, 7.2 I2C), flasheo
++ captura de arranque tras cada uno.
+
+**Verificación previa (paso 1 del plan):**
+- **Croquis** (`docs/wiring_jc4880p443.html/.svg`): cubre SOLO JP1
+  (periféricos externos: GPS 49/50, brújula RM3100 en 30/31 — etiquetados
+  explícitamente "RM3100 SDA/SCL", servos 28/29, TLM 32/33, BEEP 51, LED 52)
+  y alimentación; el panel LCD integrado NO aparece en el croquis.
+- **Pines LCD**: fuente autoritativa = comentario de `target.h:6` (mapeo de
+  la placa: "Avoid MIPI-DSI, GT911 I2C (7,8), Backlight (23), LCD_RST (5),
+  SDMMC (39-44)") + los valores hardcoded vigentes en `st7701_lcd.cpp`
+  (reset `GPIO_NUM_5`, backlight `GPIO_NUM_23`) que ya funcionaban. El
+  cambio es **conserva-comportamiento** (mismos valores, ahora con fuente
+  única) → riesgo ~0.
+- **Brújula**: RM3100 confirmado (croquis + auditoría §5.9). Su user guide
+  (verificado por búsqueda) lista soporte I2C **standard, fast, fast-plus y
+  high-speed** → 400 kHz holgadamente soportado.
+
+**Cambios:**
+
+1. **`79e90e7` (7.1) — Pines LCD con fuente única de verdad:**
+   - `include/pins_config.h`: `LCD_RST -1` → `5`, `LCD_LED -1` → `23`
+     (con comentario de procedencia).
+   - `src/lcd/st7701_lcd.cpp`: el constructor ya guardaba `_lcd_rst` pero
+     NUNCA lo usaba — `panel_config.reset_gpio_num` ahora usa
+     `(gpio_num_t)_lcd_rst` en vez del literal `GPIO_NUM_5` (valores
+     negativos desactivan el reset hardware, convención esp_lcd). El
+     backlight: `EXAMPLE_PIN_NUM_BK_LIGHT` pasa a ser `LCD_LED` en vez de
+     `GPIO_NUM_23`; `BSP_LCD_BACKLIGHT` (replicaba el literal y no se usaba
+     en ninguna parte — verificado con grep) eliminado. Añadido
+     `#include "pins_config.h"`.
+   - `main.cpp`: sin cambios — `st7701_lcd lcd(LCD_RST)` ya pasa el pin
+     correcto automáticamente (paso 4 del plan).
+2. **`1fea5ec` (7.2) — Bus I2C de la brújula a 400 kHz:**
+   - `src/drivers_esp32p4/bus_i2c_esp32p4.c:13`: `i2cFreqHz` pasa de 50000
+     a `I2C_EXT_FREQ_HZ` (400000, `target.h:16`) — la define del target que
+     la auditoría §5.9 señalaba como ignorada ahora se usa.
+   - `i2cSetOverclock`: **decisión de interpretación documentada** — el plan
+     dice "mantener i2cSetOverclock como conmutador runtime existente", pero
+     su único llamador (`u360gts_init.c:88`) pasa `masterConfig.i2c_overclock`
+     con **default 0** (`config.c:524`), y el estado "off" legacy (50 kHz)
+     habría degradado el bus de nuevo, anulant el objetivo de la fase en
+     silencio. Se conserva la función y su punto de llamada (compatibilidad
+     de API) pero ya no degrada: ambos estados usan la frecuencia nominal.
+     **Rollback** (si la brújula diera errores a 400 kHz): restaurar
+     `i2cFreqHz = OverClock ? 400000 : 50000;` (comentario en el código).
+   - El bus del táctil GT911 (`Wire`, GPIO 7/8, 100 kHz) es otro puerto
+     físico (`I2C_NUM_0` vs `I2C_NUM_1`; auditoría línea 451: "dos stacks
+     I2C paralelos, buses físicos distintos") → no se ve afectado.
+
+**Tests:**
+- T2: clean build SUCCESS (49 s).
+- T3: **229 → 229 warnings** (sin cambios), 0 "multiple common". Evidencia:
+  `docs/refactor/fase7-build.log`.
+- T4: RAM 54.780 B (idéntica), flash 1.172.822 B (−2 B, shuffle de código),
+  bin 1.202.032 B (idéntico).
+- T5: flasqueo + arranque tras CADA sub-paso: log idéntico al baseline
+  (359 chars). La ruta de init del panel (`ESP_ERROR_CHECK(esp_lcd_panel_
+  reset/init)`) se completa sin abortos → evidencia indirecta de que el
+  panel inicializa. Evidencia: `docs/refactor/fase7-boot.log`.
+- T6: **parcial — requiere confirmación visual del usuario** (la pantalla y
+  el rumbo solo son observables en el HUD físico; la CLI es inalcanzable):
+  (a) la pantalla enciende y muestra el HUD; (b) el rumbo de brújula es
+  coherente y estable al girar el tracker (a 400 kHz). Si (b) falla:
+  rollback de una línea documentado en 7.2. La imagen flasheada ya incluye
+  ambos cambios.
+
+**Warnings antes/después:** 229 → 229.
+
+**Incidencias:** (1) El build de 7.1 falló con
+"invalid conversion from 'int' to 'gpio_num_t'" — `LCD_LED` (23, literal
+entero) pasado a `gpio_set_level` en C++ no convierte implícitamente a enum;
+corregido con cast `(gpio_num_t)` en el punto de uso. (2) El croquis no
+cubre el panel LCD (solo JP1) — documentada la fuente alternativa
+(target.h:6 + hardcoded vigentes funcionales).
+
+**Aceptación (plan §Fase 7):** build SUCCESS ✓; LCD inicializa (ruta MIPI
+completa, reset con pin del constructor) ✓ pendiente confirmación visual;
+brújula a 400 kHz sin errores en el arranque ✓ (el probe de `sensorsAutodetect`
+corre a 400 kHz y el boot completa) — pendiente confirmación de rumbo por
+usuario; upload + arranque OK ✓.
+
+**Siguiente fase:** Fase 8 — Decisiones MSP-RX y batería. **PREVIA OBLIGATORIA:
+consultar al usuario las decisiones D1-D4 (plan §4) antes de ejecutar.**
