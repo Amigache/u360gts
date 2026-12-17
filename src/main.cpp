@@ -2,6 +2,7 @@
 #include <Wire.h>
 #include "esp_system.h"
 #include "nvs_flash.h" // Fase 6: limpieza del contador de fallos de failureMode
+#include "esp_task_wdt.h" // Fase 16 (WDT): reconfigure del timeout del task watchdog
 #include "pins_config.h"
 #include "lcd/st7701_lcd.h"
 #include "touch/gt911_touch.h"
@@ -63,6 +64,30 @@ void setup()
             nvs_close(h);
         }
     }
+
+    // Fase 16 (WDT): watchdog de la task del loop. El task WDT ya viene
+    // inicializado por la plataforma (sdkconfig ESP32-P4: timeout 5 s,
+    // panic activado, idle CPU0 subscrita). Aqui se reconfigura el timeout
+    // a 10 s (margen holgado: el loop es no bloqueante - tracker_loop,
+    // calibracion y wifi_mgr_loop son maquinas de estados) y se suscribe
+    // loopTask con enableLoopWDT() del core (feed automatico con
+    // esp_task_wdt_reset() en cada iteracion). Si el loop se cuelga mas de
+    // 10 s, el WDT hace panic -> reset; el guard de boot-loop (16.2) cuenta
+    // los reinicios por WDT en el arranque siguiente.
+    {
+        esp_task_wdt_config_t wdtCfg = {
+            .timeout_ms     = 10000,
+            .idle_core_mask = 0x01, // CPU0 idle (igual que CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0)
+            .trigger_panic  = true,
+        };
+        esp_err_t werr = esp_task_wdt_reconfigure(&wdtCfg);
+        if (werr != ESP_OK) {
+            Serial.printf("[wdt] AVISO: reconfigure devolvio %d; se mantiene el timeout de plataforma\n", (int)werr);
+        }
+        enableLoopWDT(); // suscribe loopTask + feed automatico cada iteracion del loop
+        Serial.println("[wdt] watchdog de la task del loop activo (timeout 10 s)");
+    }
+
     Serial.println("[u360gts-p4] Ready!");
     Serial0.println("[u360gts-p4] Ready! (CLI: send RRR)");
 }
