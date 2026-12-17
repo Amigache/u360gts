@@ -611,9 +611,17 @@ correcta para la brújula. Dos sub-commits (7.1 pines LCD, 7.2 I2C), flasheo
   rollback de una línea documentado en 7.2. La imagen flasheada ya incluye
   ambos cambios.
   **Actualización (confirmación del usuario):** (a) CONFIRMADO — "la
-  pantalla muestra todo" (HUD completo tras 7.1/7.2). (b) pendiente de
-  confirmar: ¿el rumbo responde de forma coherente y estable al girar el
-  tracker?
+  pantalla muestra todo" (HUD completo tras 7.1/7.2). (b) DIFERIDA a la
+  sesión de pruebas de hardware: en el momento del flasheo NO hay MAG
+  conectado en la placa, así que el rumbo no es verificable. Procedimiento
+  pendiente para cuando se empiece a probar hardware: (1) conectar MAG,
+  (2) flashear la imagen actual (bus a 400 kHz), (3) girar el tracker y
+  comprobar rumbo coherente y estable en el HUD. Si da errores: rollback de
+  una línea documentado en el código de `i2cSetOverclock`
+  (`bus_i2c_esp32p4.c`: restaurar `i2cFreqHz = OverClock ? 400000 : 50000;`
+  y el default de `:13` a 50000 si se prefiere el estado previo completo).
+  El probe de `sensorsAutodetect` durante este período (sin MAG) no se ve
+  afectado: el bus a 400 kHz simplemente no encuentra dispositivos.
 
 **Warnings antes/después:** 229 → 229.
 
