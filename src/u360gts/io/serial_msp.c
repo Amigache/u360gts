@@ -682,7 +682,11 @@ static bool processOutCommand(uint8_t cmdMSP)
         break;
 #ifdef USE_SERVOS
     case MSP_SERVO:
-        s_struct((uint8_t *)&servo, MAX_SUPPORTED_SERVOS * 2);
+        // Fase 18.2: servo[] vivia en mixer.c (podado; nunca se escribia:
+        // sin mezcla de servos). Mismo formato en el aire: 16 bytes a cero.
+        headSerialReply(MAX_SUPPORTED_SERVOS * 2);
+        for (i = 0; i < MAX_SUPPORTED_SERVOS; i++)
+            serialize16(0);
         break;
     case MSP_SERVO_CONFIGURATIONS:
         headSerialReply(MAX_SUPPORTED_SERVOS * sizeof(servoParam_t));
@@ -711,7 +715,12 @@ static bool processOutCommand(uint8_t cmdMSP)
         break;
 #endif
     case MSP_MOTOR:
-        s_struct((uint8_t *)motor, 16);
+        // Fase 18.2: motor[] vivia en mixer.c (podado; nunca se escribia:
+        // writeMotors/writeAllMotors sin llamadores). Mismo formato: 16
+        // bytes (8 x int16) a cero. MSP_MOTOR no esta en la secuencia TX.
+        headSerialReply(16);
+        for (i = 0; i < 8; i++)
+            serialize16(0);
         break;
     case MSP_RC:
         headSerialReply(2 * rxRuntimeConfig.channelCount);

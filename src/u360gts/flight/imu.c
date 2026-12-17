@@ -64,6 +64,11 @@ float magneticDeclination = 0.0f;       // calculated at startup from config
 float gyroScaleRad;
 
 rollAndPitchInclination_t inclination = { { 0, 0 } };     // absolute angle inclination in multiple of 0.1 degree, 180 deg = 1800
+// Fase 18.2: 'heading' se definia en flight/pid.c (podado). Se conserva la
+// definicion porque la leen telemetria viva (frsky.c, serial_msp.c
+// MSP_ATTITUDE) y la CLI (status); declarada extern en sensors.h. Ningun
+// codigo vivo la escribia (el unico escritor esta en codigo muerto): vale 0.
+int16_t heading;
 float anglerad[ANGLE_INDEX_COUNT] = { 0.0f, 0.0f };       // absolute angle inclination in radians
 
 static imuRuntimeConfig_t *imuRuntimeConfig;

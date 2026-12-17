@@ -1939,7 +1939,7 @@ aritmética de bytes se copió literal del driver vendored.
 | `ad8b2b2` | 17.4: cierre - refactor-log + evidencias + tag `fase-17-fin` |
 | (este commit) | confirmación por el usuario del táctil físico (T6 completa) |
 
-## Fase 18 - Reducción de flash: poda de código muerto arrastrado del port (en curso)
+## Fase 18 - Reducción de flash: poda de código muerto arrastrado del port
 
 Solicitud del usuario tras el cierre de la fase 17: auditar el código innecesario
 arrastrado del port u360gts→ESP32 y optimizar para ESP32 **sin perder
@@ -2002,8 +2002,79 @@ desplazaría los bits de las features siguientes.
   `PYTHONIOENCODING=utf-8`. Muerta la cadena de procesos y reintentado con la
   variable exportada: OK.
 
+### 18.2 - Variante segura: poda de pid/mixer/failsafe (layout NVS intacto)
+
+**Motivo**: módulos arrastrados del port que el tracker nunca ejecuta en
+runtime — sin máquina de vuelo: no hay motores, ni lazo PID, ni máquina de
+estados de failsafe.
+
+**Eliminados** (1.371 líneas de fuente; −4.622 B de flash):
+- `flight/pid.c` (489 l): `pid_controller` nunca se invocaba. La global
+  `heading` (la leen frsky.c, MSP_ATTITUDE de serial_msp.c y el status de la
+  CLI) se **traslada a imu.c** junto a `inclination`; ningún código vivo la
+  escribía (su único escritor estaba en código muerto): vale 0, idéntico a
+  antes.
+- `flight/mixer.c` (596 l): sin motores ni mezcla de servos; los servos
+  pan/tilt los controla `pwmInit` (pwm_esp32p4.c) vía LEDC. `motor[]`/`servo[]`
+  nunca se escribían: MSP_MOTOR/MSP_SERVO emiten ahora ceros con **los mismos
+  bytes en el aire** (MSP_SERVO sí está en la secuencia TX de
+  `sendMspTelemetry`; `s_struct` ya era headSerialReply + bytes crudos).
+- `flight/failsafe.c` (286 l): `failsafeUpdateState` sin llamadores; la
+  máquina de estados nunca corrió.
+
+**Conservados tras revalidar contra llamadores reales** (el catálogo inicial
+los daba por muertos erróneamente):
+- `flight/gps_conversion.c`: gps.c llama a `GPS_coord_to_degrees` — su
+  supuesta «copia static» está dentro de un bloque de comentario
+  (`/* Alex optimization`). El primer build lo hizo visible
+  (`undefined reference`) → restaurado.
+- `io/rc_curves.c`: config.c:777-779 llama a `generatePitchRollCurve` /
+  `generateYawCurve` / `generateThrottleCurve`.
+- **Todos los headers** (mixer.h/pid.h/failsafe.h/gps_conversion.h/
+  rc_curves.h): `config_master.h`/`config_profile.h` usan motorMixer_t /
+  servoMixer_t / failsafeConfig_t / pidProfile_t para definir el layout de
+  `master_t`/`profile_t` → **masterConfig intacto, cero pérdida de settings
+  del usuario** (requisito de la variante segura).
+- Resto del catálogo revalidado y vivo (se conserva): rx.c, battery.c,
+  navigation.c (HoTT lee `GPS_distanceToHome`/`GPS_speed`), barometer.c
+  (frsky/smartport leen `BaroAlt`), altitudehold.c, lowpass.c, rc_controls.c,
+  gyro.c, acceleration.c, beeper.c, rx/pwm.c, mw_stubs.c.
+
+**Ediciones** (todas comentadas «Fase 18.2»):
+- `u360gts_init.c`: fuera las decls y llamadas de `mixerInit`/`failsafeInit` y
+  el `pwm_params.useServos = isMixerUsingServos()` (pwmInit ESP32P4 ignora ese
+  campo: configura siempre los 2 servos pan/tilt vía LEDC).
+- `config.c`: fuera `pidSetController`, `useFailsafeConfig`, `mixerUseConfigs`
+  y `StopPwmAllMotors` (este dentro de `handleOneshotFeatureChangeOnRestart`,
+  función ya muerta: su único llamador está comentado).
+- `rx.c`: fuera los avisos `failsafeOnRxSuspend`/`failsafeOnRxResume`; se
+  conservan `suspendRxSignal`/`resumeRxSignal` (vivos vía readEEPROM/
+  writeEEPROM de config.c).
+- `serial_cli.c`: fuera el `mixerResetDisarmedMotors()` no-op de cliExit.
+- `serial_msp.c`: MSP_MOTOR/MSP_SERVO → ceros preservando formato.
+- `imu.c`: definición de `heading`.
+
+**Arreglo incidental**: config.c contenía dos bytes 0xED huérfanos (una «í»
+Latin-1 en comentarios `//////// Nueva Líneas`): el fichero no era UTF-8
+válido y el editor se negaba a editarlo. Reparados a C3 AD (UTF-8); el diff
+solo toca esas dos líneas de comentario.
+
+**Tests**:
+- **T2**: build incremental SUCCESS; clean build SUCCESS 44,03 s, **155
+  unidades** (−3), 0 errores, **34 warnings (baseline idéntico)**
+  (`docs/refactor/fase18.2-build.log`; incremental: `fase18.2-build-t2.log`).
+- **T4**: RAM 52.984 B (−392); flash **1.136.826 B (86,7 %; −4.622 B vs
+  18.1)**; firmware.bin 1.166.384 B.
+- **T5**: flasqueo SUCCESS (36,67 s, hash verificado) + arranque hasta
+  «Ready!» en **4.801 ms** (GT911 OK, audio OK, AP UP, WDT activo;
+  `docs/refactor/fase18.2-boot.log`, flasqueo: `fase18.2-flash.log`). Nota de
+  banco: en esta sesión `com_boot_measure.ps1` (mantiene RTS asertado) no
+  reseteaba la placa; se usó un pulso de RTS de 300 ms
+  (`com_boot_pulse.ps1`, en temp).
+
 ### Commits (fase 18)
 
 | Commit | Contenido |
 |---|---|
-| (este commit) | 18.1: poda OLED + driver, reubicación menú (`io/menu.h`), log y evidencias |
+| `8e97b36` | 18.1: poda OLED + driver, reubicación menú (`io/menu.h`), log y evidencias |
+| (este commit) | 18.2: poda pid/mixer/failsafe (variante segura), `heading`→imu.c, MSP a ceros, log y evidencias; tag `fase-18-fin` |

@@ -69,9 +69,9 @@ void u360gts_timerStart(void);
 void telemetryInit(void);
 void serialInit(serialConfig_t *initialSerialConfig, bool softserialEnabled);
 void cliInit(serialConfig_t *serialConfig);
-void failsafeInit(rxConfig_t *intialRxConfig, uint16_t deadband3d_throttle);
+// Fase 18.2: fuera las decls de failsafeInit/mixerInit (modulos podados;
+// sus llamadas tambien se eliminaron mas abajo).
 pwmOutputConfiguration_t *pwmInit(drv_pwm_config_t *init);
-void mixerInit(mixerMode_e mixerMode, motorMixer_t *customMotorMixers, servoMixer_t *customServoMixers);
 void rxInit(rxConfig_t *rxConfig, modeActivationCondition_t *modeActivationConditions);
 void gpsInit(serialConfig_t *serialConfig, gpsConfig_t *initialGpsConfig);
 void navigationInit(gpsProfile_t *initialGpsProfile, pidProfile_t *pidProfile);
@@ -96,12 +96,15 @@ void u360gts_init(void)
 
     timerInit();
     serialInit(&masterConfig.serialConfig, false);
-    mixerInit(masterConfig.mixerMode, masterConfig.customMotorMixer, masterConfig.customServoMixer);
+    // Fase 18.2: mixerInit fuera (mixer.c podado: sin motores ni mezcla de
+    // servos; los servos pan/tilt los inicializa pwmInit via LEDC).
 
     memset(&pwm_params, 0, sizeof(pwm_params));
     pwm_params.useVbat = feature(FEATURE_VBAT);
     pwm_params.useRSSIADC = feature(FEATURE_RSSI_ADC);
-    pwm_params.useServos = isMixerUsingServos();
+    // Fase 18.2: useServos fuera (isMixerUsingServos vivia en mixer.c,
+    // podado). pwmInit (pwm_esp32p4.c) ignora ese campo: configura siempre
+    // los 2 servos pan/tilt via LEDC.
     pwm_params.servoCenterPulse = masterConfig.escAndServoConfig.servoCenterPulse;
     pwm_params.servoPwmRate = masterConfig.servo_pwm_rate;
     pwm_params.motorPwmRate = masterConfig.motor_pwm_rate;
@@ -154,7 +157,8 @@ void u360gts_init(void)
     cliInit(&masterConfig.serialConfig);
 #endif
 
-    failsafeInit(&masterConfig.rxConfig, masterConfig.flight3DConfig.deadband3d_throttle);
+    // Fase 18.2: failsafeInit fuera (failsafe.c podado: failsafeUpdateState
+    // no tenia llamadores y la maquina de estados nunca corria).
     rxInit(&masterConfig.rxConfig, currentProfile->modeActivationConditions);
 
 #ifdef GPS

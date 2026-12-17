@@ -426,9 +426,9 @@ static void resetConf(void)
     masterConfig.mixerMode = MIXER_QUADX;
 #endif
     featureClearAll();
-    //////// Nueva Líneas
+    //////// Nueva LÃ­neas
     featureSet(FEATURE_SERVO_TILT);
-    //////// Fin Nuevas Líneas
+    //////// Fin Nuevas LÃ­neas
 
     //featureSet(FEATURE_FAILSAFE);
 
@@ -799,27 +799,18 @@ void activateConfig(void)
     telemetryUseConfig(&masterConfig.telemetryConfig);
 #endif
 
-    pidSetController(currentProfile->pidProfile.pidController);
+    // Fase 18.2: pidSetController fuera (pid.c podado: el puntero
+    // pid_controller que asignaba nunca se invocaba; sin maquina de vuelo).
 
 #ifdef GPS
     gpsUseProfile(&currentProfile->gpsProfile);
     gpsUsePIDs(&currentProfile->pidProfile);
 #endif
 
-    useFailsafeConfig(&masterConfig.failsafeConfig);
+    // Fase 18.2: useFailsafeConfig fuera (failsafe.c podado).
     setAccelerationTrims(&masterConfig.accZero);
 
-    mixerUseConfigs(
-#ifdef USE_SERVOS
-        currentProfile->servoConf,
-        &currentProfile->gimbalConfig,
-#endif
-        &masterConfig.flight3DConfig,
-        &masterConfig.escAndServoConfig,
-        &masterConfig.mixerConfig,
-        &masterConfig.airplaneConfig,
-        &masterConfig.rxConfig
-    );
+    // Fase 18.2: mixerUseConfigs fuera (mixer.c podado).
 
     imuRuntimeConfig.gyro_cmpf_factor = masterConfig.gyro_cmpf_factor;
     imuRuntimeConfig.gyro_cmpfm_factor = masterConfig.gyro_cmpfm_factor;
@@ -1110,8 +1101,8 @@ void changeControlRateProfile(uint8_t profileIndex)
 
 void handleOneshotFeatureChangeOnRestart(void)
 {
-    // Shutdown PWM on all motors prior to soft restart
-    StopPwmAllMotors();
+    // Fase 18.2: StopPwmAllMotors fuera (mixer.c podado; sin motores).
+    // Funcion ya muerta: su unico llamador esta comentado (serial_cli.c).
     delay(50);
     // Apply additional delay when OneShot125 feature changed from on to off state
     /*if (feature(FEATURE_ONESHOT125) && !featureConfigured(FEATURE_ONESHOT125)) {

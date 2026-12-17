@@ -1747,8 +1747,8 @@ static void cliExit(char *cmdline)
     *cliBuffer = '\0';
     bufferIndex = 0;
     cliMode = 0;
-    // incase a motor was left running during motortest, clear it here
-    mixerResetDisarmedMotors();
+    // Fase 18.2: mixerResetDisarmedMotors fuera (mixer.c podado; su cuerpo
+    // ya estaba vacio y no hay motores que limpiar).
     cliReboot();
 
     cliPort = NULL;

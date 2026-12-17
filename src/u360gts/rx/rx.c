@@ -123,14 +123,15 @@ void suspendRxSignal(void)
 {
     suspendRxSignalUntil = micros() + SKIP_RC_ON_SUSPEND_PERIOD;
     skipRxSamples = SKIP_RC_SAMPLES_ON_RESUME;
-    failsafeOnRxSuspend(SKIP_RC_ON_SUSPEND_PERIOD);
+    // Fase 18.2: failsafeOnRxSuspend fuera (failsafe.c podado: su maquina
+    // de estados nunca corria, este aviso no tenia efecto).
 }
 
 void resumeRxSignal(void)
 {
     suspendRxSignalUntil = micros();
     skipRxSamples = SKIP_RC_SAMPLES_ON_RESUME;
-    failsafeOnRxResume();
+    // Fase 18.2: failsafeOnRxResume fuera (idem failsafeOnRxSuspend).
 }
 
 void parseRcChannels(const char *input, rxConfig_t *rxConfig)
