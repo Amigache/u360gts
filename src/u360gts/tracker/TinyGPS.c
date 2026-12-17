@@ -24,7 +24,9 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include <stdbool.h>
 #include <stdint.h>
 #include "TinyGPS.h"
-#include "Arduino.h"
+// Fase 14 (P2-19): defines.h (antes Arduino.h, borrado) aporta
+// radians/degrees/sq/TWO_PI que usa este fichero.
+#include "defines.h"
 #include "platform.h"
 #include "drivers/system.h"
 

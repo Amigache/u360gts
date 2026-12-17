@@ -23,10 +23,38 @@
 #ifndef DEFINES_H
 #define DEFINES_H
 
-#include "Arduino.h"
+// Fase 14 (P2-19): tracker/Arduino.h ha sido borrado.
+// <math.h> provee las funciones; las macros propias del tracker se
+// definen mas abajo con guardas #ifndef para convivir con el Arduino.h
+// del framework en unidades C++ (antes: 3 warnings de redefinicion
+// en hud.cpp). HALF_PI/EULER no tenian usos y se eliminan; sq coincide
+// textualmente con common/maths.h.
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include "config/config.h"
+
+#ifndef PI
+#define PI 3.1415926535897932384626433832795
+#endif
+#ifndef DEG_TO_RAD
+#define DEG_TO_RAD 0.017453292519943295769236907684886
+#endif
+#ifndef RAD_TO_DEG
+#define RAD_TO_DEG 57.295779513082320876798154814105
+#endif
+#ifndef TWO_PI
+#define TWO_PI 6.283185307179586476925286766559
+#endif
+#ifndef radians
+#define radians(deg) ((deg)*DEG_TO_RAD)
+#endif
+#ifndef degrees
+#define degrees(rad) ((rad)*RAD_TO_DEG)
+#endif
+#ifndef sq
+#define sq(x) ((x)*(x))
+#endif
 
 /*
  * Lat/Lon in units of millionths of a degree

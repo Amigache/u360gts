@@ -61,7 +61,9 @@ Attached LTM-log with sample attitude data nothing else (changed text document i
  */
 #include "config/config.h"
 #include "telemetry.h"
-#include "Arduino.h"
+// Fase 14 (P2-19): defines.h (antes Arduino.h, borrado) aporta
+// radians(). Include same-directory.
+#include "defines.h"
 
 //
 #define LTM_HEADER_START1 0x24 //$

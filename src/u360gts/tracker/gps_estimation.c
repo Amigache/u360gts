@@ -22,7 +22,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <math.h>
-#include "Arduino.h"
+// Fase 14 (P2-19): fuera #include "Arduino.h" (fichero borrado);
+// radians/degrees llegan via gps_estimation.h -> tracker/defines.h.
 #include "platform.h"
 #include "drivers/system.h"
 #include "telemetry.h"

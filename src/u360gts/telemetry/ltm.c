@@ -72,7 +72,8 @@
 #include "telemetry/telemetry.h"
 #include "telemetry/ltm.h"
 
-#include "tracker/Arduino.h"
+// Fase 14 (P2-19): fuera #include "tracker/Arduino.h" (fichero borrado);
+// sus macros no se usaban en este fichero (verificado con grep).
 #include "tracker/defines.h"
 #include "tracker/telemetry.h"
 
