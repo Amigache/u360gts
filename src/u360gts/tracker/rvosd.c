@@ -62,7 +62,7 @@ This code is written by Samuel Brucksch, and improved by Raul Ortega
  
  Checksum is everything XORed from "$" to "temperature".
  */
-#include "config.h"
+#include "config/config.h"
 #include "telemetry.h"
 
 uint8_t dot_found = 0;

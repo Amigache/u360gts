@@ -50,9 +50,6 @@
 #include "config/runtime_config.h"
 #include "config/config.h"
 
-#include "tracker/config.h"
-#include "tracker/servos.h"
-
 #include "io/display.h"
 
 #ifdef NAZE

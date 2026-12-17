@@ -106,7 +106,7 @@ uint8_t endByte; //#44: 0x7D End byte
 uint8_t parity; //#45: CHECKSUM Parity Byte
 } ;
  */
-#include "config.h"
+#include "config/config.h"
 #ifdef HOTT
 #include "telemetry.h"
 

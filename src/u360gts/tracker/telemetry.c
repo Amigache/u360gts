@@ -20,7 +20,7 @@
  *
  */
 
-#include "config.h"
+#include "config/config.h"
 #include "telemetry.h"
 #include "TinyGPS.h"
 #include "protocol_detection.h"

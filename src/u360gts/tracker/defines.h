@@ -26,7 +26,7 @@
 #include "Arduino.h"
 #include <stdbool.h>
 #include <stdint.h>
-#include "config.h"
+#include "config/config.h"
 
 /*
  * Lat/Lon in units of millionths of a degree

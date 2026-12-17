@@ -20,7 +20,7 @@
  *
  */
 
-#include "config.h"
+#include "config/config.h"
 #include "telemetry.h"
 
 void processFrskyPacket(uint8_t *packet);

@@ -20,7 +20,7 @@
  *
  */
 
-#include "config.h"
+#include "config/config.h"
 #include "telemetry.h"
 
 #define BROADCAST_ADDRESS              0x00

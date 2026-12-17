@@ -17,6 +17,10 @@
 
 #pragma once
 
+// Cabecera autocontenida (precedente Fase 1): uint8_t/bool se usan abajo.
+#include <stdint.h>
+#include <stdbool.h>
+
 #define MAX_PROFILE_COUNT 3
 #define MAX_CONTROL_RATE_PROFILE_COUNT 3
 #define ONESHOT_FEATURE_CHANGED_DELAY_ON_BOOT_MS 1500

@@ -47,7 +47,6 @@
 
 #include "config/runtime_config.h"
 
-#include "tracker/config.h"
 #include "tracker/defines.h"
 
 int16_t accSmooth[XYZ_AXIS_COUNT];

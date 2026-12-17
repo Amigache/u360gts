@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
-#include "config.h"
+#include "config/config.h"
 #include "telemetry.h"
 #include "Arduino.h"
 

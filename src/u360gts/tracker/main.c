@@ -97,11 +97,9 @@
 #include "config/config_master.h"
 
 #include "tracker/defines.h"
-#include "tracker/config.h"
 #include "tracker/telemetry.h"
 #include "tracker/math.h"
 #include "tracker/TinyGPS.h"
-#include "tracker/servos.h"
 #include "tracker/gps_estimation.h"
 #include "tracker/interpolation.h"
 #include "tracker/protocol_detection.h"

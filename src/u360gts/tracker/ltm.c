@@ -59,7 +59,7 @@ Each frame end with a CRC byte, it's a simple XOR from first payload byte to las
 
 Attached LTM-log with sample attitude data nothing else (changed text document into picture for attaching here)
  */
-#include "config.h"
+#include "config/config.h"
 #include "telemetry.h"
 #include "Arduino.h"
 
