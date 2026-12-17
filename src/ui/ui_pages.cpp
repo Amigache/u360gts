@@ -313,10 +313,13 @@ void ui_update_menu_page(void)
 
 // ---------------------------------------------------------------------------
 // Pagina SETTINGS / CFG (port de render_cfg_page de hud.cpp).
-// Geometria: OFF- {16,56,92,76}, panel offset {116,56,176,76}, OFF+
-// {300,56,92,76}, BAUD {16,144,376,64}, toggles {16,220,182,64} /
-// {210,220,182,64} / {16,296,182,64} / {210,296,182,64}, AP {408,56,182,76},
-// TX {602,56,182,76}, FLIP {408,136,376,60}, caja wifi/udp {408,210,376,150},
+// Geometria (columna derecha ajustada post-port para alinar ambas columnas
+// con ritmo de 12 px entre filas; el hud.cpp original usaba AP/TX h=68,
+// FLIP {408,136,376,60} y caja {408,210,376,150}): OFF- {16,56,92,76},
+// panel offset {116,56,176,76}, OFF+ {300,56,92,76}, BAUD {16,144,376,64},
+// toggles {16,220,182,64} / {210,220,182,64} / {16,296,182,64} /
+// {210,296,182,64}, AP {408,56,182,76}, TX {602,56,182,76},
+// FLIP {408,144,376,64}, caja wifi/udp {408,220,376,140},
 // BACK {16,376,376,88}, SAVE {408,376,376,88}.
 // ---------------------------------------------------------------------------
 
@@ -520,11 +523,14 @@ void ui_build_cfg_page(void)
                               C565(C_BORDER), cfg_ap_cb, nullptr);
     cfgBtnTx = ui_make_button(scr, "TX 0.0dBm", 602, 56, 182, 76,
                               C565(C_AMBER), cfg_tx_cb, nullptr);
-    cfgBtnFlip = ui_make_button(scr, "ROTAR PANTALLA 180", 408, 136, 376, 60,
+    // FLIP al mismo nivel y alto que TLM BAUD (fila 2: y=144..208 en las
+    // dos columnas).
+    cfgBtnFlip = ui_make_button(scr, "ROTAR PANTALLA 180", 408, 144, 376, 64,
                                 C565(C_CYAN), cfg_flip_cb, nullptr);
 
-    // Caja de estado wifi/udp ( texts en (420,228/266/304) -> relativos 12,18/56/94)
-    lv_obj_t *statusBox = make_panel(scr, 408, 210, 376, 150);
+    // Caja de estado wifi/udp: mismo bloque vertical que los toggles
+    // (220..360). Texts en relativos 12,18/56/94 (absolutos 420,238/276/314).
+    lv_obj_t *statusBox = make_panel(scr, 408, 220, 376, 140);
     cfgLblAp = lv_label_create(statusBox);
     lv_label_set_text(cfgLblAp, "AP: -");
     lv_obj_set_style_text_color(cfgLblAp, C565(C_CYAN), LV_PART_MAIN);
