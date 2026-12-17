@@ -27,7 +27,6 @@
 #include "drivers/accgyro.h"
 #include "sensors/sensors.h"
 #include "io/beeper.h"
-#include "io/statusindicator.h"
 #include "sensors/boardalignment.h"
 
 #include "sensors/gyro.h"
