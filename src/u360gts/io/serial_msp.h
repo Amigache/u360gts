@@ -23,9 +23,12 @@
 // Each MSP port requires state and a receive buffer, revisit this default if someone needs more than 2 MSP ports.
 #define MAX_MSP_PORT_COUNT 2
 
-void mspInit(serialConfig_t *serialConfig);
-
-void mspProcess(void);
+/* MSP en u360gts es solo-TX (fase 8, decision D2a): la recepcion MSP
+ * (mspInit/mspProcess/processInCommand y rx/msp.*) se elimino como codigo
+ * muerto. mspAllocateSerialPorts se conserva solo porque blackbox_io.c
+ * (subsistema muerto, pendiente de retirar en fases posteriores) aun lo
+ * referencia.
+ */
 void sendMspTelemetry(void);
 void mspSetTelemetryPort(serialPort_t *mspTelemetryPort);
 void mspAllocateSerialPorts(serialConfig_t *serialConfig);

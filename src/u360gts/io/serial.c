@@ -400,12 +400,11 @@ void handleSerial(void)
     // in cli mode, all serial stuff goes to here. enter cli mode by sending #
     if (cliMode) {
         cliProcess();
-        //mspProcess();
         return;
     }
 #endif
 
-    //mspProcess();
+    // Ya no hay mspProcess(): MSP es solo-TX desde la fase 8 (decision D2a).
 }
 
 void waitForSerialPortToFinishTransmitting(serialPort_t *serialPort)
