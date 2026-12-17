@@ -145,9 +145,9 @@ static void serializeHeader(uint8_t data)
 }
 
 static void serialize16(int16_t data,bool sum){
-	char temp[5];
+	char temp[8];
 	int i=0;
-	sprintf(temp, "%u\0", data);
+	sprintf(temp, "%d", data);
 	while(temp[i]!='\0')
 	{
 		if(sum) mfd_checksum += temp[i];

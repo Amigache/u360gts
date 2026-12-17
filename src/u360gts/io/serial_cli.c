@@ -2643,6 +2643,6 @@ void displayCliMode(){
     }
 }
 static void cliRssi(void){
-	printf("# rssi: %d %d %\r\n",rssi,calculateRssiPercentage());
+	printf("# rssi: %d %d\r\n",rssi,calculateRssiPercentage());
 }
 #endif
