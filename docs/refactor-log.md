@@ -1619,8 +1619,10 @@ documentadas (pasos 4-5).
   la fase 14 - un WDT que se disparase repetidamente se viviría como
   "reinicios aleatorios". No hay infraestructura WDT en src (grep vacío)
   y no hay bloqueos conocidos en el lazo (objetivo de la fase 6).
-- Propuesta para el usuario (opt-in tras T6): WDT de tarea de 10 s al
-  final del setup + contador de arranques con reset_reason de WDT.
+- Decisión del usuario (2026-12-17): **dejar el WDT diferido** - el plan
+  se cierra sin watchdog. Propuesta registrada por si se retoma como
+  mejora suelta: WDT de tarea de 10 s al final del setup + contador de
+  arranques con reset_reason de WDT.
 
 **Paso 5 (P3-34, filtrado condicional de parsers RX) - NO-OP:**
 - El plan lo condiciona a D4=b "y que la flash lo exija". D4 por
@@ -1653,6 +1655,6 @@ long-press con feedback, arranque).
 6. LICENSE + README + docs de arquitectura: ✓ (fase 13, 8836747).
 
 **Plan de refactorización: COMPLETADO** (fases 0-15, con las fases
-diferidas/parciales documentadas: WDT pendiente de decisión del
+diferidas/parciales documentadas: WDT diferido por decisión del
 usuario, T6(b) compass 400 kHz de fase 7 pendiente de hardware MAG,
 confirmación visual HUD fase 12 opcional).
