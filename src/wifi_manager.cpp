@@ -127,6 +127,17 @@ static uint32_t udpPacketCount = 0;
 static uint32_t lastReconnectAttemptMs = 0;
 static bool wifiStarted = false;
 
+// Backoff exponencial de reintento del STA (informe forense
+// docs/forense-wdt-celeste.md §6.3): con un AP objetivo inexistente
+// (NO_AP_FOUND cíclico), el reintento fijo de 15 s mantenía presión de
+// fondo continua sobre el planificador (clase de fallo esp-idf#18743:
+// starvation de loopTask → Task WDT). Secuencia 15 s → 30 s → 60 s (tope);
+// se reinicia al conectar o en cualquier reconexión iniciada por el
+// usuario (cambio de objetivo / custom / CLI), que sí debe reaccionar rápido.
+#define STA_RETRY_BASE_MS 15000
+#define STA_RETRY_MAX_MS  60000
+static uint32_t staRetryBackoffMs = STA_RETRY_BASE_MS;
+
 static WiFiUDP udpOut;
 
 // ---------------------------------------------------------------------------
@@ -281,6 +292,7 @@ void wifi_mgr_reconnect(void)
     }
     wifi_begin_current_target();
     lastReconnectAttemptMs = millis();
+    staRetryBackoffMs = STA_RETRY_BASE_MS; // reconexión iniciada por el usuario: reintento inmediato y backoff a cero
 }
 
 void wifi_mgr_set_target(wifi_target_t target)
@@ -435,9 +447,12 @@ void wifi_mgr_loop(void)
             Serial.printf("[wifi] STA connected to %s ch=%d rssi=%d ip=%s | AP %s ch=%d\n",
                           wifi_mgr_get_target_ssid(), (int)WiFi.channel(), (int)WiFi.RSSI(),
                           WiFi.localIP().toString().c_str(), AP_SSID, (int)WiFi.channel());
+            staRetryBackoffMs = STA_RETRY_BASE_MS; // conexión lograda: backoff a cero
         } else {
+            // Al perder el enlace no se recorta la espera: el siguiente reintento
+            // respeta el backoff vigente (antes se forzaba a ~3 s, lo que anularía
+            // el backoff y mantendría presión de fondo continua sobre el scheduler).
             Serial.println("[wifi] STA disconnected");
-            lastReconnectAttemptMs = (now > 12000) ? (now - 12000) : 0;
         }
     }
     udp_out_flush();
@@ -452,10 +467,15 @@ void wifi_mgr_loop(void)
     } else if (now - lastLoopMs >= 100) {
         lastLoopMs = now;
         // Pause STA scanning while in CLI mode, while a manual scan runs, or while a Wi-Fi CLI client is connected.
-        // Otherwise retry every 15s (leaving ~13s quiet on SoftAP channel for macOS/Android WPA2).
-        if (!scanInProgress && !cliMode && !(tcpCli && tcpCli.connected()) && (now - lastReconnectAttemptMs >= 15000)) {
+        // Retries are spaced by the exponential backoff (15 s → 30 s → 60 s cap),
+        // leaving the SoftAP channel quiet between attempts; it resets on connect.
+        if (!scanInProgress && !cliMode && !(tcpCli && tcpCli.connected()) &&
+            (now - lastReconnectAttemptMs >= staRetryBackoffMs)) {
             wifi_begin_current_target();
             lastReconnectAttemptMs = now;
+            staRetryBackoffMs = (staRetryBackoffMs < STA_RETRY_MAX_MS / 2)
+                                    ? staRetryBackoffMs * 2
+                                    : STA_RETRY_MAX_MS;
         }
     }
 }
