@@ -2303,6 +2303,27 @@ PSRAM (solo las del port). Build SUCCESS con métricas **idénticas** a
 C5 (RAM 54.992 B / flash 1.416.606 B): poda de fuente muerto, sin
 cambio de código máquina.
 
+### Investigación forense paralela — reinicio por Task WDT (18-dic)
+
+Evento aislado «pantallazo celeste + reinicio» en reposo (página MENU), una vez,
+con la build del port LVGL (`12d328b`). Investigación sin fases propias, en
+paralelo al port. Veredicto: **pánico por Task Watchdog** (`loopTask` CPU 1 no
+alimentó >10 s); descartados brownout (detector nivel 7 no disparó) y crash de
+memoria. Decodificado el volcado de la partición coredump (0xFF0000, formato
+ELF): las 13 tareas de trabajo estaban bloqueadas sanamente, IDLE0/1 en WFI y
+`loopTask` a mitad de yield → firma de **colapso del planificador FreeRTOS**
+(clase esp-idf#18743, WiFi STA de fondo), no bug de la aplicación. Descartado
+el livelock de caché esp-idf#19369 (requiere IDF ≥6.1; el build es IDF 5.4.0).
+Informe completo: `docs/forense-wdt-celeste.md`.
+
+Mitigación aplicada en `src/wifi_manager.cpp`: **backoff exponencial de
+reintentos del STA** 15 s → 30 s → 60 s (tope), reiniciado al conectar o en
+reconexión del usuario; fuera el recorte de ~3 s que se hacía al perder el
+enlace. La presión de fondo pasaba de ~4 a ~1 intentos/min en régimen estable
+(el STA `DIGIFIBRA-xZYF` no existía: NO_AP_FOUND cíclico). Build SUCCESS,
+RAM 54.992 B / flash 1.416.622 B (+16 B). El Task WDT se mantiene activo
+(es la red de seguridad que funcionó).
+
 ### Pendiente (hardware, no bloqueante)
 
 - SET/RESET HOME con setup real de antenas.
